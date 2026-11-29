@@ -1,9 +1,7 @@
 - name: Wall kiosk
   description: >-
-    The Raspberry Pi that drives the vertical wall display and shows the Home
-    Assistant wall dashboard. Matched by hostname, which is set to wall-kiosk
-    when the SD card is flashed.
-  query: >-
-    SELECT 1 FROM system_info
-    WHERE hostname = 'wall-kiosk' OR hostname LIKE 'wall-kiosk.%';
-  label_membership_type: dynamic
+    Raspberry Pis that drive a wall display showing the Home Assistant wall
+    dashboard. Manual label: add hosts to it in the Fleet UI. There's no
+    hosts key here on purpose, so GitOps runs keep the membership set in the
+    UI (an empty hosts list would remove every host).
+  label_membership_type: manual
