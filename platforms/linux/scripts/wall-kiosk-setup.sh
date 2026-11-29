@@ -20,11 +20,11 @@ set -euo pipefail
 # matching version in platforms/linux/policies/wall-kiosk.policies.yml. The
 # policy then fails on the kiosk and Fleet reruns this script.
 
-KIOSK_VERSION=2
+KIOSK_VERSION=3
 DASHBOARD_URL="http://10.62.1.82/dashboard-wall" # Home Assistant on the LAN
 OUTPUT="HDMI-A-1"
 MODE="1920x1080"
-TRANSFORM="90" # 90 or 270, depending on which way the display is mounted
+TRANSFORM="270" # 90 or 270, depending on which way the display is mounted
 
 APPLY=/usr/local/sbin/wall-kiosk-apply
 
@@ -109,19 +109,25 @@ for g in video render input; do
     getent group "$g" >/dev/null && usermod -aG "$g" kiosk
 done
 
-# 4. The session: set the display mode and rotation, start Chromium, then hide
-# Home Assistant's sidebar. "Always hide the sidebar" is stored in the
-# browser's localStorage (dockedSidebar = "always_hidden"), not with the user,
-# and has no URL or config option, so the helper sets it through Chromium's
-# DevTools protocol. The debugging port listens on localhost only, and recent
-# Chromium only allows it with a non-default profile directory.
-write_file /usr/local/lib/wall-kiosk/hide-sidebar.py 0755 <<'EOF'
+# 4. The session: set the display mode and rotation, start Chromium, and run
+# the watchdog alongside it. The watchdog drives Chromium through its DevTools
+# protocol (localhost-only port; recent Chromium only allows it with a
+# non-default profile directory) to:
+#   - reload the dashboard when Chromium is stuck on its error page, e.g. when
+#     Home Assistant was unreachable at boot (Chromium doesn't retry by itself)
+#     or the kiosk ended up on the login page;
+#   - hide Home Assistant's sidebar. "Always hide the sidebar" is stored in the
+#     browser's localStorage (dockedSidebar = "always_hidden"), not with the
+#     user, and has no URL or config option.
+# It judges the page by location.href inside the page: the DevTools target list
+# keeps reporting the requested URL even while an error page is showing.
+rm -f /usr/local/lib/wall-kiosk/hide-sidebar.py # replaced by the watchdog in v3
+write_file /usr/local/lib/wall-kiosk/watchdog.py 0755 <<'EOF'
 #!/usr/bin/env python3
-"""Hide Home Assistant's sidebar in the kiosk's Chromium.
+"""Keep the wall kiosk on the Home Assistant dashboard, with the sidebar hidden.
 
-Managed by Fleet: wall-kiosk-setup.sh. Waits for the dashboard page, sets
-localStorage dockedSidebar to "always_hidden" if it isn't already, and reloads
-so the frontend picks it up. Usage: hide-sidebar.py DASHBOARD_URL [PORT]
+Managed by Fleet: wall-kiosk-setup.sh. Runs for as long as the kiosk session.
+Usage: watchdog.py DASHBOARD_URL [PORT]
 """
 import json
 import sys
@@ -132,54 +138,94 @@ import websocket
 
 DASHBOARD_URL = sys.argv[1]
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 9222
-WANT = '"always_hidden"'
+WANT = json.dumps("always_hidden")  # localStorage holds JSON: "always_hidden"
+CHECK_EVERY = 30  # seconds between checks
+OFF_DASHBOARD_LIMIT = 120  # seconds on an error or login page before reloading
+
+STATE_JS = """JSON.stringify({
+  href: location.href,
+  sidebar: (() => { try { return localStorage.getItem('dockedSidebar'); }
+                    catch (e) { return null; } })()
+})"""
 
 
-def dashboard_target(deadline):
-    while time.monotonic() < deadline:
-        try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list", timeout=5) as resp:
-                for target in json.load(resp):
-                    if (target.get("type") == "page"
-                            and target.get("url", "").startswith(DASHBOARD_URL)
-                            and target.get("webSocketDebuggerUrl")):
-                        return target["webSocketDebuggerUrl"]
-        except (OSError, ValueError):
-            pass
-        time.sleep(3)
+def log(message):
+    print(f"watchdog: {message}", flush=True)
+
+
+def page_websocket_url():
+    with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list", timeout=5) as resp:
+        for target in json.load(resp):
+            if target.get("type") == "page" and target.get("webSocketDebuggerUrl"):
+                return target["webSocketDebuggerUrl"]
     return None
 
 
-def evaluate(ws, expression, msg_id):
-    ws.send(json.dumps({"id": msg_id, "method": "Runtime.evaluate",
-                        "params": {"expression": expression, "returnByValue": True}}))
-    while True:
-        message = json.loads(ws.recv())
-        if message.get("id") == msg_id:
-            return message.get("result", {}).get("result", {}).get("value")
+class Page:
+    def __init__(self, ws_url):
+        self.ws = websocket.create_connection(ws_url, timeout=30, suppress_origin=True)
+        self.next_id = 0
+
+    def call(self, method, params=None):
+        self.next_id += 1
+        self.ws.send(json.dumps({"id": self.next_id, "method": method, "params": params or {}}))
+        while True:
+            message = json.loads(self.ws.recv())
+            if message.get("id") == self.next_id:
+                if "error" in message:
+                    raise RuntimeError(f"{method}: {message['error']}")
+                return message.get("result", {})
+
+    def state(self):
+        result = self.call("Runtime.evaluate", {"expression": STATE_JS, "returnByValue": True})
+        return json.loads(result["result"]["value"])
+
+    def close(self):
+        self.ws.close()
+
+
+def check(off_since):
+    """One pass. Returns the time the page first went off the dashboard, or None."""
+    ws_url = page_websocket_url()
+    if not ws_url:
+        return off_since
+    page = Page(ws_url)
+    try:
+        state = page.state()
+        href = state["href"]
+        if not href.startswith(DASHBOARD_URL):
+            now = time.monotonic()
+            off_since = off_since or now
+            # Error pages get reloaded right away; anything else (the login
+            # page while signing in) gets a grace period first.
+            if href.startswith("chrome-error:") or now - off_since >= OFF_DASHBOARD_LIMIT:
+                log(f"not on the dashboard ({href.split('?')[0]}); loading it")
+                page.call("Page.navigate", {"url": DASHBOARD_URL})
+                return now
+            return off_since
+        if state["sidebar"] != WANT:
+            page.call("Runtime.evaluate", {
+                "expression": f"localStorage.setItem('dockedSidebar', {json.dumps(WANT)}); true"})
+            page.call("Page.reload")
+            log(f"sidebar hidden (was {state['sidebar']})")
+        return None
+    finally:
+        page.close()
 
 
 def main():
-    url = dashboard_target(time.monotonic() + 300)
-    if not url:
-        print("hide-sidebar: dashboard page not found within 5 minutes", file=sys.stderr)
-        return 1
-    ws = websocket.create_connection(url, timeout=30, suppress_origin=True)
-    try:
-        current = evaluate(ws, "localStorage.getItem('dockedSidebar')", 1)
-        if current == WANT:
-            print("hide-sidebar: sidebar already hidden")
-            return 0
-        evaluate(ws, "localStorage.setItem('dockedSidebar', %s); location.reload(); true"
-                 % json.dumps(WANT), 2)
-        print(f"hide-sidebar: sidebar hidden (was {current})")
-        return 0
-    finally:
-        ws.close()
+    log(f"watching {DASHBOARD_URL}")
+    off_since = None
+    while True:
+        try:
+            off_since = check(off_since)
+        except Exception as exc:  # Chromium starting up or restarting
+            log(f"check failed: {exc}")
+        time.sleep(CHECK_EVERY)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
 EOF
 write_file /usr/local/bin/wall-kiosk-session 0755 <<EOF
 #!/bin/sh
@@ -201,10 +247,12 @@ chromium \\
     --overscroll-history-navigation=0 \\
     "$DASHBOARD_URL" &
 chromium_pid=\$!
-/usr/local/lib/wall-kiosk/hide-sidebar.py "$DASHBOARD_URL" 9222 || true
+/usr/local/lib/wall-kiosk/watchdog.py "$DASHBOARD_URL" 9222 &
+watchdog_pid=\$!
 # When Chromium exits, so does the session; cage then exits and systemd
 # restarts the kiosk.
 wait \$chromium_pid
+kill \$watchdog_pid 2>/dev/null
 EOF
 
 # 5. PAM stack and unit for cage on tty1 (the pattern from cage's docs).
