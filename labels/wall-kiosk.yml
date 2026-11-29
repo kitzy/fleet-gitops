@@ -1,0 +1,8 @@
+# Manual label: add hosts in the Fleet UI. No hosts key on purpose, so GitOps
+# runs keep the membership set in the UI (an empty hosts list would remove
+# every host).
+- name: Wall kiosk
+  description: >-
+    Raspberry Pis driving a wall display with the Home Assistant wall
+    dashboard. Assign hosts in the Fleet UI.
+  label_membership_type: manual
