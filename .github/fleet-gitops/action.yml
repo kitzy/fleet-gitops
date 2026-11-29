@@ -15,18 +15,74 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - name: Install fleetctl
+    # fleetctl must match the server's major version (Fleet 5 rejects fleetctl 4).
+    # Releases come from npm. Release candidates (e.g. 5.0.0-rc.2611231818, from
+    # the fleetdm/fleet:rc-*-fleet-vX.Y.Z images) aren't published as fleetctl
+    # anywhere, so for those we build fleetctl from Fleet's matching
+    # rc-{major,minor,patch}-fleet-vX.Y.Z branch.
+    - name: Resolve fleetctl source
+      id: fleetctl
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
-        FLEET_VERSION="$(curl "$FLEET_URL/api/v1/fleet/version" --header "Authorization: Bearer $FLEET_API_TOKEN" --fail --silent | jq --raw-output '.version')"
+        FLEET_VERSION="$(curl "$FLEET_URL/api/v1/fleet/version" --header "Authorization: Bearer $FLEET_API_TOKEN" --fail --silent | jq --raw-output '.version' || true)"
+        echo "Fleet server version: ${FLEET_VERSION:-unknown}"
+        echo "version=$FLEET_VERSION" >> "$GITHUB_OUTPUT"
 
-        if [[ -n "$FLEET_VERSION" ]] ; then
-          npm install -g "fleetctl@$FLEET_VERSION" || npm install -g fleetctl
-        else
+        if [[ -z "$FLEET_VERSION" ]]; then
           echo "Failed to get Fleet version from $FLEET_URL, installing latest version of fleetctl"
-          npm install -g fleetctl
+          echo "source=npm-latest" >> "$GITHUB_OUTPUT"
+        elif npm view "fleetctl@$FLEET_VERSION" version 2>/dev/null | grep -q .; then
+          echo "source=npm" >> "$GITHUB_OUTPUT"
+        elif [[ "$FLEET_VERSION" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-rc ]]; then
+          base="${BASH_REMATCH[1]}"
+          branch=""
+          for kind in major minor patch; do
+            if git ls-remote --exit-code --heads https://github.com/fleetdm/fleet.git "rc-$kind-fleet-v$base" >/dev/null; then
+              branch="rc-$kind-fleet-v$base"
+              break
+            fi
+          done
+          if [[ -z "$branch" ]]; then
+            echo "::error::Fleet $FLEET_VERSION isn't on npm and no rc-*-fleet-v$base branch exists to build fleetctl from."
+            exit 1
+          fi
+          echo "Building fleetctl from fleetdm/fleet $branch"
+          git clone --quiet --depth 1 --branch "$branch" https://github.com/fleetdm/fleet.git "$RUNNER_TEMP/fleet-src"
+          echo "source=build" >> "$GITHUB_OUTPUT"
+          echo "src=$RUNNER_TEMP/fleet-src" >> "$GITHUB_OUTPUT"
+        else
+          echo "::error::fleetctl $FLEET_VERSION isn't on npm. Refusing to fall back to a fleetctl that may not match the server's major version."
+          exit 1
         fi
+
+    - name: Set up Go (fleetctl release candidate)
+      if: steps.fleetctl.outputs.source == 'build'
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: ${{ steps.fleetctl.outputs.src }}/go.mod
+        cache-dependency-path: ${{ steps.fleetctl.outputs.src }}/go.sum
+
+    - name: Install fleetctl
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        FLEETCTL_SOURCE: ${{ steps.fleetctl.outputs.source }}
+        FLEETCTL_SRC: ${{ steps.fleetctl.outputs.src }}
+        FLEET_VERSION: ${{ steps.fleetctl.outputs.version }}
+      run: |
+        case "$FLEETCTL_SOURCE" in
+          npm) npm install -g "fleetctl@$FLEET_VERSION" ;;
+          npm-latest) npm install -g fleetctl ;;
+          build)
+            mkdir -p "$HOME/.local/bin"
+            (cd "$FLEETCTL_SRC" && CGO_ENABLED=0 go build \
+              -ldflags "-X github.com/fleetdm/fleet/v4/server/version.version=$FLEET_VERSION" \
+              -o "$HOME/.local/bin/fleetctl" ./cmd/fleetctl)
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            ;;
+        esac
+        "$(command -v fleetctl || echo "$HOME/.local/bin/fleetctl")" --version
 
     - name: Configure fleetctl
       shell: bash
