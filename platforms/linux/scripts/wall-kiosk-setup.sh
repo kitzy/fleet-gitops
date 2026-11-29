@@ -20,7 +20,7 @@ set -euo pipefail
 # matching version in platforms/linux/policies/wall-kiosk.policies.yml. The
 # policy then fails on the kiosk and Fleet reruns this script.
 
-KIOSK_VERSION=1
+KIOSK_VERSION=2
 DASHBOARD_URL="http://10.62.1.82/dashboard-wall" # Home Assistant on the LAN
 OUTPUT="HDMI-A-1"
 MODE="1920x1080"
@@ -71,8 +71,9 @@ write_file() {
 . /etc/os-release
 log "OS: ${PRETTY_NAME:-unknown}"
 
-# 1. Packages. fonts-noto-color-emoji renders the dashboard's bin banners.
-packages=(cage chromium wlr-randr fonts-noto-color-emoji unattended-upgrades)
+# 1. Packages. fonts-noto-color-emoji renders the dashboard's bin banners;
+# python3-websocket runs the sidebar helper (step 4).
+packages=(cage chromium wlr-randr fonts-noto-color-emoji unattended-upgrades python3-websocket)
 missing=()
 for p in "${packages[@]}"; do
     dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed' || missing+=("$p")
@@ -108,15 +109,88 @@ for g in video render input; do
     getent group "$g" >/dev/null && usermod -aG "$g" kiosk
 done
 
-# 4. The session: set the display mode and rotation, then Chromium.
+# 4. The session: set the display mode and rotation, start Chromium, then hide
+# Home Assistant's sidebar. "Always hide the sidebar" is stored in the
+# browser's localStorage (dockedSidebar = "always_hidden"), not with the user,
+# and has no URL or config option, so the helper sets it through Chromium's
+# DevTools protocol. The debugging port listens on localhost only, and recent
+# Chromium only allows it with a non-default profile directory.
+write_file /usr/local/lib/wall-kiosk/hide-sidebar.py 0755 <<'EOF'
+#!/usr/bin/env python3
+"""Hide Home Assistant's sidebar in the kiosk's Chromium.
+
+Managed by Fleet: wall-kiosk-setup.sh. Waits for the dashboard page, sets
+localStorage dockedSidebar to "always_hidden" if it isn't already, and reloads
+so the frontend picks it up. Usage: hide-sidebar.py DASHBOARD_URL [PORT]
+"""
+import json
+import sys
+import time
+import urllib.request
+
+import websocket
+
+DASHBOARD_URL = sys.argv[1]
+PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 9222
+WANT = '"always_hidden"'
+
+
+def dashboard_target(deadline):
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list", timeout=5) as resp:
+                for target in json.load(resp):
+                    if (target.get("type") == "page"
+                            and target.get("url", "").startswith(DASHBOARD_URL)
+                            and target.get("webSocketDebuggerUrl")):
+                        return target["webSocketDebuggerUrl"]
+        except (OSError, ValueError):
+            pass
+        time.sleep(3)
+    return None
+
+
+def evaluate(ws, expression, msg_id):
+    ws.send(json.dumps({"id": msg_id, "method": "Runtime.evaluate",
+                        "params": {"expression": expression, "returnByValue": True}}))
+    while True:
+        message = json.loads(ws.recv())
+        if message.get("id") == msg_id:
+            return message.get("result", {}).get("result", {}).get("value")
+
+
+def main():
+    url = dashboard_target(time.monotonic() + 300)
+    if not url:
+        print("hide-sidebar: dashboard page not found within 5 minutes", file=sys.stderr)
+        return 1
+    ws = websocket.create_connection(url, timeout=30, suppress_origin=True)
+    try:
+        current = evaluate(ws, "localStorage.getItem('dockedSidebar')", 1)
+        if current == WANT:
+            print("hide-sidebar: sidebar already hidden")
+            return 0
+        evaluate(ws, "localStorage.setItem('dockedSidebar', %s); location.reload(); true"
+                 % json.dumps(WANT), 2)
+        print(f"hide-sidebar: sidebar hidden (was {current})")
+        return 0
+    finally:
+        ws.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+EOF
 write_file /usr/local/bin/wall-kiosk-session 0755 <<EOF
 #!/bin/sh
 # Started by cage (wall-kiosk.service). Managed by Fleet: wall-kiosk-setup.sh.
 wlr-randr --output $OUTPUT --mode $MODE --transform $TRANSFORM \\
     || echo "wlr-randr failed; showing the display's default mode" >&2
-exec chromium \\
+chromium \\
     --kiosk \\
     --ozone-platform=wayland \\
+    --user-data-dir=/home/kiosk/.config/wall-kiosk-chromium \\
+    --remote-debugging-port=9222 \\
     --noerrdialogs \\
     --disable-infobars \\
     --no-first-run \\
@@ -125,7 +199,12 @@ exec chromium \\
     --password-store=basic \\
     --check-for-update-interval=31536000 \\
     --overscroll-history-navigation=0 \\
-    "$DASHBOARD_URL"
+    "$DASHBOARD_URL" &
+chromium_pid=\$!
+/usr/local/lib/wall-kiosk/hide-sidebar.py "$DASHBOARD_URL" 9222 || true
+# When Chromium exits, so does the session; cage then exits and systemd
+# restarts the kiosk.
+wait \$chromium_pid
 EOF
 
 # 5. PAM stack and unit for cage on tty1 (the pattern from cage's docs).

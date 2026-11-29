@@ -13,13 +13,13 @@
   query: >-
     SELECT 1 WHERE
     (SELECT COUNT(DISTINCT name) FROM deb_packages
-      WHERE name IN ('cage', 'chromium', 'wlr-randr', 'fonts-noto-color-emoji', 'unattended-upgrades')
-      AND status = 'install ok installed') = 5
+      WHERE name IN ('cage', 'chromium', 'wlr-randr', 'fonts-noto-color-emoji', 'unattended-upgrades', 'python3-websocket')
+      AND status = 'install ok installed') = 6
     AND EXISTS (SELECT 1 FROM systemd_units
       WHERE id = 'wall-kiosk.service'
       AND unit_file_state = 'enabled' AND active_state = 'active')
     AND EXISTS (SELECT 1 FROM file_lines
-      WHERE path = '/etc/wall-kiosk/version' AND line = 'WALL_KIOSK_VERSION=1');
+      WHERE path = '/etc/wall-kiosk/version' AND line = 'WALL_KIOSK_VERSION=2');
   labels_include_any:
       - Wall kiosk
   run_script:
