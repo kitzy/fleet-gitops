@@ -1,0 +1,26 @@
+- name: Wall kiosk is configured
+  platform: linux
+  description: >-
+    The wall display's Raspberry Pi has the kiosk packages installed, the
+    wall-kiosk service (cage + Chromium showing the Home Assistant wall
+    dashboard) enabled and running, and the current kiosk configuration
+    version applied.
+  resolution: >-
+    Fleet runs wall-kiosk-setup.sh automatically when this fails. It installs
+    and configures the kiosk in the background; follow it on the Pi with
+    `journalctl -u wall-kiosk-apply -f`. The version below must match
+    KIOSK_VERSION in that script.
+  query: >-
+    SELECT 1 WHERE
+    (SELECT COUNT(DISTINCT name) FROM deb_packages
+      WHERE name IN ('cage', 'chromium', 'wlr-randr', 'fonts-noto-color-emoji', 'unattended-upgrades')
+      AND status = 'install ok installed') = 5
+    AND EXISTS (SELECT 1 FROM systemd_units
+      WHERE id = 'wall-kiosk.service'
+      AND unit_file_state = 'enabled' AND active_state = 'active')
+    AND EXISTS (SELECT 1 FROM file_lines
+      WHERE path = '/etc/wall-kiosk/version' AND line = 'WALL_KIOSK_VERSION=1');
+  labels_include_any:
+      - Wall kiosk
+  run_script:
+      path: ../scripts/wall-kiosk-setup.sh
