@@ -20,7 +20,7 @@ set -euo pipefail
 # matching version in platforms/linux/policies/wall-kiosk.policies.yml. The
 # policy then fails on the kiosk and Fleet reruns this script.
 
-KIOSK_VERSION=3
+KIOSK_VERSION=4
 DASHBOARD_URL="http://10.62.1.82/dashboard-wall" # Home Assistant on the LAN
 OUTPUT="HDMI-A-1"
 MODE="1920x1080"
@@ -245,6 +245,7 @@ chromium \\
     --password-store=basic \\
     --check-for-update-interval=31536000 \\
     --overscroll-history-navigation=0 \\
+    --force-dark-mode \\
     "$DASHBOARD_URL" &
 chromium_pid=\$!
 /usr/local/lib/wall-kiosk/watchdog.py "$DASHBOARD_URL" 9222 &
@@ -253,6 +254,50 @@ watchdog_pid=\$!
 # restarts the kiosk.
 wait \$chromium_pid
 kill \$watchdog_pid 2>/dev/null
+EOF
+
+# 4b. A transparent cursor theme, so no mouse pointer shows on the display.
+# cage and Chromium both draw the pointer from the Xcursor theme named in
+# XCURSOR_THEME (set in the unit below); every cursor name they ask for points
+# at one fully transparent 24x24 Xcursor image. A cursor name missing from
+# the theme would fall back to the system theme and show, so the list covers
+# the CSS cursor names Chromium uses and the X11 names wlroots and GTK use.
+cursor_dir=/usr/share/icons/wall-kiosk-blank/cursors
+cursor_tmp=$(mktemp)
+python3 - "$cursor_tmp" <<'PY'
+import struct, sys
+size = 24  # nominal size, matching XCURSOR_SIZE
+image_type = 0xFFFD0002
+header = b"Xcur" + struct.pack("<III", 16, 0x10000, 1)
+toc = struct.pack("<III", image_type, size, 16 + 12)
+chunk = struct.pack("<IIIIIIIII", 36, image_type, size, 1, size, size, 0, 0, 0)
+pixels = b"\0" * (4 * size * size)  # ARGB, all transparent
+with open(sys.argv[1], "wb") as f:
+    f.write(header + toc + chunk + pixels)
+PY
+if ! cmp -s "$cursor_tmp" "$cursor_dir/default" 2>/dev/null; then
+    install -D -m 0644 "$cursor_tmp" "$cursor_dir/default"
+    log "updated $cursor_dir/default"
+    changed=1
+fi
+rm -f "$cursor_tmp"
+for name in left_ptr arrow top_left_arrow pointer hand hand1 hand2 text xterm \
+        ibeam vertical-text wait watch progress left_ptr_watch half-busy \
+        crosshair cross help question_arrow move fleur all-scroll grab grabbing \
+        openhand closedhand dnd-move dnd-none dnd-copy dnd-link not-allowed \
+        no-drop crossed_circle context-menu cell plus copy alias zoom-in \
+        zoom-out col-resize row-resize ns-resize ew-resize nesw-resize \
+        nwse-resize n-resize e-resize s-resize w-resize ne-resize nw-resize \
+        se-resize sw-resize sb_h_double_arrow sb_v_double_arrow h_double_arrow \
+        v_double_arrow size_hor size_ver size_bdiag size_fdiag top_side \
+        bottom_side left_side right_side top_left_corner top_right_corner \
+        bottom_left_corner bottom_right_corner; do
+    [ "$(readlink "$cursor_dir/$name" 2>/dev/null)" = default ] || ln -sfn default "$cursor_dir/$name"
+done
+write_file /usr/share/icons/wall-kiosk-blank/index.theme 0644 <<'EOF'
+[Icon Theme]
+Name=wall-kiosk-blank
+Comment=Transparent cursors for the wall kiosk. Managed by Fleet: wall-kiosk-setup.sh.
 EOF
 
 # 5. PAM stack and unit for cage on tty1 (the pattern from cage's docs).
@@ -274,6 +319,7 @@ Conflicts=getty@tty1.service
 [Service]
 Type=simple
 User=kiosk
+Environment=XCURSOR_THEME=wall-kiosk-blank XCURSOR_SIZE=24
 PAMName=wall-kiosk
 TTYPath=/dev/tty1
 TTYReset=yes
