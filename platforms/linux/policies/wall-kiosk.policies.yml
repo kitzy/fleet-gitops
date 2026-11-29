@@ -19,7 +19,7 @@
       WHERE id = 'wall-kiosk.service'
       AND unit_file_state = 'enabled' AND active_state = 'active')
     AND EXISTS (SELECT 1 FROM file_lines
-      WHERE path = '/etc/wall-kiosk/version' AND line = 'WALL_KIOSK_VERSION=3');
+      WHERE path = '/etc/wall-kiosk/version' AND line = 'WALL_KIOSK_VERSION=4');
   labels_include_any:
       - Wall kiosk
   run_script:
