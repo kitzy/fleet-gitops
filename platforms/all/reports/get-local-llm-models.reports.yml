@@ -125,19 +125,19 @@
     WHERE y.sigrule = 'rule gguf_embedded_loader_or_stealer
     {
       strings:
-        $ps_io = "[IO.File]::" ascii wide nocase
-        $ps_read = "ReadAllBytes(" ascii wide nocase
-        $ps_b64 = "FromBase64String(" ascii wide nocase
-        $ps_iex = "Invoke-Expression" ascii wide nocase
-        $ps_enc = "-EncodedCommand" ascii wide nocase
-        $ps_dl = "DownloadString(" ascii wide nocase
-        $ps_bypass = "-ExecutionPolicy Bypass" ascii wide nocase
-        $pe_stub = "This program cannot be run in DOS mode" ascii
-        $metamask = "nkbihfbeogaeaoehlefnkodbefgpgknn" ascii wide
-        $phantom = "bfnaelmomeimhlpmgjnjophhpkkoljpa" ascii wide
-        $login_data = "User Data\\Default\\Login Data" ascii wide nocase
+        \$ps_io = "[IO.File]::" ascii wide nocase
+        \$ps_read = "ReadAllBytes(" ascii wide nocase
+        \$ps_b64 = "FromBase64String(" ascii wide nocase
+        \$ps_iex = "Invoke-Expression" ascii wide nocase
+        \$ps_enc = "-EncodedCommand" ascii wide nocase
+        \$ps_dl = "DownloadString(" ascii wide nocase
+        \$ps_bypass = "-ExecutionPolicy Bypass" ascii wide nocase
+        \$pe_stub = "This program cannot be run in DOS mode" ascii
+        \$metamask = "nkbihfbeogaeaoehlefnkodbefgpgknn" ascii wide
+        \$phantom = "bfnaelmomeimhlpmgjnjophhpkkoljpa" ascii wide
+        \$login_data = "User Data\\Default\\Login Data" ascii wide nocase
       condition:
-        uint32(0) == 0x46554747 and (any of ($pe_stub, $metamask, $phantom, $login_data) or 2 of ($ps_*))
+        uint32(0) == 0x46554747 and (any of (\$pe_stub, \$metamask, \$phantom, \$login_data) or 2 of (\$ps_*))
     }'
       AND y.count > 0;
   interval: 86400 # 24 hours
