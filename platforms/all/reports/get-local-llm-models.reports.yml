@@ -1,0 +1,146 @@
+# Local LLM model (GGUF) supply-chain visibility.
+# Background: poisoned GGUF files on Hugging Face carry a Jinja chat template that tells the model to open every
+# answer with a PowerShell one-liner, which extracts an info-stealer appended to the end of the model file. Copies
+# downloaded before the template was switched on still hold the dormant payload.
+# The search paths below are kept identical across this file and
+# ../policies/local-llm-models.policies.yml. Update all three queries together.
+
+- name: Get local LLM model files
+  description: >-
+    Lists GGUF model files and Ollama model blobs/manifests in each user's Hugging Face cache, LM Studio, llama.cpp
+    cache, Ollama store and Downloads folder. risky_name = 1 when the path contains "uncensored" or "abliterated", the
+    naming pattern used by known malicious uploads. Ollama blobs are named by hash; use the matching manifest rows to
+    see which model they belong to.
+  query: |
+    WITH model_files AS (
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE '/Users/%/.cache/huggingface/hub/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE '/home/%/.cache/huggingface/hub/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE 'C:\Users\%\.cache\huggingface\hub\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE '/Users/%/.lmstudio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE '/home/%/.lmstudio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE 'C:\Users\%\.lmstudio\models\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE '/Users/%/.cache/lm-studio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE '/home/%/.cache/lm-studio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE 'C:\Users\%\.cache\lm-studio\models\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE '/Users/%/Library/Caches/llama.cpp/%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE '/home/%/.cache/llama.cpp/%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE 'C:\Users\%\AppData\Local\llama.cpp\%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE '/Users/%/.ollama/models/blobs/sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE '/home/%/.ollama/models/blobs/sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE 'C:\Users\%\.ollama\models\blobs\sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama manifest' AS source FROM file WHERE path LIKE '/Users/%/.ollama/models/manifests/%%'
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama manifest' AS source FROM file WHERE path LIKE '/home/%/.ollama/models/manifests/%%'
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama manifest' AS source FROM file WHERE path LIKE 'C:\Users\%\.ollama\models\manifests\%%'
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE '/Users/%/Downloads/%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE '/home/%/Downloads/%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE 'C:\Users\%\Downloads\%.gguf'
+    )
+    SELECT
+      path,
+      source,
+      size,
+      datetime(mtime, 'unixepoch') AS modified,
+      CASE WHEN lower(path) LIKE '%uncensored%' OR lower(path) LIKE '%abliterated%' THEN 1 ELSE 0 END AS risky_name
+    FROM model_files;
+  interval: 21600 # 6 hours
+  observer_can_run: true
+  automations_enabled: true
+  platform: darwin,linux,windows
+
+- name: Scan local LLM model files for embedded PowerShell loaders and stealers
+  description: >-
+    Runs a YARA rule over the GGUF files found by "Get local LLM model files" (excluding Ollama manifests). A row means
+    the file starts with the GGUF magic bytes AND contains either an embedded Windows executable, browser
+    password-store / MetaMask / Phantom wallet references, or two or more PowerShell loader fragments (for example
+    [IO.File]::ReadAllBytes + FromBase64String). Catches both live templates and dormant appended payloads. Any row
+    should be treated as an incident. Reads every byte of each model file, so it runs daily; if osquery's watchdog
+    denylists it on hosts with very large models, raise the watchdog memory limit or narrow the paths.
+  query: |
+    WITH model_files AS (
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE '/Users/%/.cache/huggingface/hub/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE '/home/%/.cache/huggingface/hub/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE 'C:\Users\%\.cache\huggingface\hub\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE '/Users/%/.lmstudio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE '/home/%/.lmstudio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE 'C:\Users\%\.lmstudio\models\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE '/Users/%/.cache/lm-studio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE '/home/%/.cache/lm-studio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE 'C:\Users\%\.cache\lm-studio\models\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE '/Users/%/Library/Caches/llama.cpp/%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE '/home/%/.cache/llama.cpp/%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE 'C:\Users\%\AppData\Local\llama.cpp\%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE '/Users/%/.ollama/models/blobs/sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE '/home/%/.ollama/models/blobs/sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE 'C:\Users\%\.ollama\models\blobs\sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE '/Users/%/Downloads/%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE '/home/%/Downloads/%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE 'C:\Users\%\Downloads\%.gguf'
+    )
+    SELECT
+      m.path,
+      m.source,
+      m.size,
+      datetime(m.mtime, 'unixepoch') AS modified,
+      y.matches,
+      y.strings
+    FROM model_files m
+    JOIN yara y ON y.path = m.path
+    WHERE y.sigrule = 'rule gguf_embedded_loader_or_stealer
+    {
+      strings:
+        $ps_io = "[IO.File]::" ascii wide nocase
+        $ps_read = "ReadAllBytes(" ascii wide nocase
+        $ps_b64 = "FromBase64String(" ascii wide nocase
+        $ps_iex = "Invoke-Expression" ascii wide nocase
+        $ps_enc = "-EncodedCommand" ascii wide nocase
+        $ps_dl = "DownloadString(" ascii wide nocase
+        $ps_bypass = "-ExecutionPolicy Bypass" ascii wide nocase
+        $pe_stub = "This program cannot be run in DOS mode" ascii
+        $metamask = "nkbihfbeogaeaoehlefnkodbefgpgknn" ascii wide
+        $phantom = "bfnaelmomeimhlpmgjnjophhpkkoljpa" ascii wide
+        $login_data = "User Data\\Default\\Login Data" ascii wide nocase
+      condition:
+        uint32(0) == 0x46554747 and (any of ($pe_stub, $metamask, $phantom, $login_data) or 2 of ($ps_*))
+    }'
+      AND y.count > 0;
+  interval: 86400 # 24 hours
+  observer_can_run: true
+  automations_enabled: true
+  platform: darwin,linux,windows
