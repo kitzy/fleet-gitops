@@ -1,0 +1,61 @@
+# Search paths are kept identical to ../reports/get-local-llm-models.reports.yml. Update both files together.
+- name: No uncensored or abliterated local LLM models
+  query: |
+    SELECT 1 WHERE NOT EXISTS (
+      SELECT 1 FROM (
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE '/Users/%/.cache/huggingface/hub/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE '/home/%/.cache/huggingface/hub/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Hugging Face cache' AS source FROM file WHERE path LIKE 'C:\Users\%\.cache\huggingface\hub\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE '/Users/%/.lmstudio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE '/home/%/.lmstudio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio' AS source FROM file WHERE path LIKE 'C:\Users\%\.lmstudio\models\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE '/Users/%/.cache/lm-studio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE '/home/%/.cache/lm-studio/models/%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'LM Studio (legacy)' AS source FROM file WHERE path LIKE 'C:\Users\%\.cache\lm-studio\models\%%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE '/Users/%/Library/Caches/llama.cpp/%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE '/home/%/.cache/llama.cpp/%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'llama.cpp cache' AS source FROM file WHERE path LIKE 'C:\Users\%\AppData\Local\llama.cpp\%' AND filename LIKE '%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE '/Users/%/.ollama/models/blobs/sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE '/home/%/.ollama/models/blobs/sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama blob' AS source FROM file WHERE path LIKE 'C:\Users\%\.ollama\models\blobs\sha256-%' AND size > 1048576
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama manifest' AS source FROM file WHERE path LIKE '/Users/%/.ollama/models/manifests/%%'
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama manifest' AS source FROM file WHERE path LIKE '/home/%/.ollama/models/manifests/%%'
+      UNION ALL
+      SELECT path, size, mtime, 'Ollama manifest' AS source FROM file WHERE path LIKE 'C:\Users\%\.ollama\models\manifests\%%'
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE '/Users/%/Downloads/%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE '/home/%/Downloads/%.gguf'
+      UNION ALL
+      SELECT path, size, mtime, 'Downloads' AS source FROM file WHERE path LIKE 'C:\Users\%\Downloads\%.gguf'
+      )
+      WHERE lower(path) LIKE '%uncensored%' OR lower(path) LIKE '%abliterated%'
+    );
+  critical: false
+  description: >-
+    Fails when any user has a local GGUF model (Hugging Face cache, LM Studio, llama.cpp cache, Ollama, Downloads)
+    whose path contains "uncensored" or "abliterated". Every malicious model in the reported November 2026 Hugging Face
+    info-stealer campaign used one of these names. A failure is a lead, not proof of infection; check the
+    "Scan local LLM model files for embedded PowerShell loaders and stealers" report for content matches.
+  resolution: >-
+    Delete the flagged model (and its Hugging Face cache folder or Ollama model via `ollama rm`). Never run commands a
+    local model tells you to run. If you already ran a PowerShell command from a model's output, contact #help-it
+    immediately so saved browser passwords and crypto wallet keys can be rotated.
+  platform: darwin,linux,windows
+  calendar_events_enabled: false

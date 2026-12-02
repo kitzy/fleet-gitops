@@ -310,7 +310,7 @@
   patch_when_closed: true
   labels_include_any:
   - Spotify installed
-# Disabled until https://github.com/fleetdm/fleet/issues/57457 is fixed (installer extension too long). Re-enable after.
+# Disabled until https://github.com/fleetdm/fleet/issues/57336 is fixed (installer extension too long). Re-enable after.
 # - name: Steam up to date
 #   type: patch
 #   fleet_maintained_app_slug: steam/darwin

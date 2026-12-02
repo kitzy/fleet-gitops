@@ -21,6 +21,7 @@ policies:
 - path: ../platforms/macos/policies/macos-fleetctl.policies.yml
 - path: ../platforms/macos/policies/macos-emudhra-ca.policies.yml
 - path: ../platforms/all/policies/npm-user-npmrc-min-release-age.policies.yml
+- path: ../platforms/all/policies/local-llm-models.policies.yml
 reports:
 - path: ../platforms/all/reports/collect-usb-devices.reports.yml
 - path: ../platforms/all/reports/collect-fleetd-update-channels.reports.yml
@@ -31,6 +32,7 @@ reports:
 - path: ../platforms/all/reports/get-installed-vscode-extensions.reports.yml
 - path: ../platforms/all/reports/get-all-listening-ports-by-process.reports.yml
 - path: ../platforms/all/reports/get-mcp-client-configurations.reports.yml
+- path: ../platforms/all/reports/get-local-llm-models.reports.yml
 - path: ../platforms/all/reports/dex-queries.reports.yml
 - path: ../platforms/macos/reports/get-laptops-with-failing-batteries.reports.yml
 - path: ../platforms/macos/reports/get-local-administrator-accounts.reports.yml
@@ -189,9 +191,10 @@ software:
   - slug: spotify/darwin
     setup_experience: false
     self_service: true
-  - slug: steam/darwin
-    setup_experience: false
-    self_service: true
+  # Disabled until https://github.com/fleetdm/fleet/issues/57336 is fixed (installer extension too long). Re-enable after.
+  # - slug: steam/darwin
+  #   setup_experience: false
+  #   self_service: true
   - slug: sublime-text/darwin
     setup_experience: false
     self_service: true
