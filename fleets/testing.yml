@@ -74,7 +74,7 @@ software:
     self_service: true
   # Android per-app VPN test. Managed config
   # follows the Android Management API struct form of Cloudflare's Intune
-  # per-app VPN example; Development fleet only.
+  # per-app VPN example; Testing fleet only.
   - app_store_id: com.cloudflare.cloudflareoneagent
     platform: android
     self_service: true
@@ -146,4 +146,4 @@ software:
   - app_store_id: com.google.android.contacts
     platform: android
     self_service: true
-name: Development
+name: Testing
