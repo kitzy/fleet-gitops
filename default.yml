@@ -45,9 +45,9 @@ org_settings:
   mdm:
     apple_business:
     - organization_name: Fleet Device Management Inc.
-      macos_fleet: Testing
-      ios_fleet: Testing
-      ipados_fleet: Testing
+      macos_fleet: Development
+      ios_fleet: Development
+      ipados_fleet: Development
     apple_server_url:
     end_user_authentication:
       entity_id:
