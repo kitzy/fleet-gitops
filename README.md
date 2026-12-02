@@ -46,7 +46,7 @@ The repo contains all Fleet configuration (policies, reports, scripts, software,
 
 - **`platforms/`** holds reusable content referenced via `path` (or a `paths:` glob) to avoid duplication. For example, `platforms/all/reports/collect-usb-devices.reports.yml` is included in multiple fleets.
 - **`labels/`** holds global label definitions grouped into logical files (currently: hardware, operating systems, virtualization, Tailscale, k3s, and a couple of one-off/testing labels). They're picked up by `default.yml` via `paths: ./labels/*.yml`, so any new file in this directory is automatically included repo-wide.
-- **`fleets/`** defines per-fleet policies, reports, controls, software, and secrets. Each YAML file represents a Fleet. `unassigned.yml` configures the built-in "Unassigned" team; the others (`autopkg-testing`, `mobile-devices`, `servers`, `testing`, `workstations`) are Fleet Premium teams.
+- **`fleets/`** defines per-fleet policies, reports, controls, software, and secrets. Each YAML file represents a Fleet. `unassigned.yml` configures the built-in "Unassigned" team; the others (`autopkg-testing`, `mobile-devices`, `servers`, `testing` (the "Development" fleet; filename kept so GitOps renames it in place), `workstations`) are Fleet Premium teams.
 
 The full rules for wiring a new file into a fleet — which directories auto-load via glob vs. which need an explicit `path:` entry — live in [CLAUDE.md](CLAUDE.md) and the `fleet-gitops` skill, so they're documented in one place instead of drifting out of sync here.
 
