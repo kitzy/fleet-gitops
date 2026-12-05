@@ -1,4 +1,5 @@
 # Post-quantum cryptography inventory: https://fleetdm.com/guides/inventory-quantum-vulnerable-cryptography-with-fleet
+# The SSH server report uses sshd_config, the fleetd 1.64.0 table name; switch to fleetd_sshd_config after fleetd upgrades.
 # Authorized-key algorithms are already covered by get-authorized-ssh-keys.reports.yml (authorized_keys.* includes algorithm).
 - name: Certificates by key algorithm
   description: Non-CA certificates with their key algorithm, key strength, and expiration, for post-quantum migration planning.
@@ -16,7 +17,7 @@
   platform: darwin,windows,linux
 - name: SSH server post-quantum key exchange
   description: Whether the SSH server offers hybrid post-quantum key exchange. Requires fleetd 1.64.0+.
-  query: SELECT CASE WHEN value LIKE '%mlkem768x25519%' OR value LIKE '%sntrup761x25519%' THEN 'yes' ELSE 'no' END AS post_quantum_kex, value AS kex_algorithms FROM fleetd_sshd_config WHERE keyword = 'kexalgorithms';
+  query: SELECT CASE WHEN value LIKE '%mlkem768x25519%' OR value LIKE '%sntrup761x25519%' THEN 'yes' ELSE 'no' END AS post_quantum_kex, value AS kex_algorithms FROM sshd_config WHERE keyword = 'kexalgorithms';
   interval: 86400 # 24 hours
   observer_can_run: true
   automations_enabled: false
