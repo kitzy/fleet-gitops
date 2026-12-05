@@ -1,0 +1,9 @@
+# Post-quantum readiness: NIST IR 8547 (draft) disallows RSA and ECC after 2035.
+# 2082758400 = 2036-01-01T00:00:00Z. The last two filters skip macOS-managed system identities and the APNs cert.
+# Can't see hardware-bound ACME certificates on macOS.
+- name: No device certificates valid past 2035
+  description: Checks for non-CA certificates valid past January 1, 2036, when NIST plans to disallow RSA and ECC.
+  resolution: IT reissues the certificate with a shorter lifetime. No action needed from you.
+  query: SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM certificates WHERE ca = '0' AND CAST(not_valid_after AS INTEGER) >= 2082758400 AND issuer NOT LIKE '%O=System Identity%' AND path NOT LIKE '%/apsd.keychain');
+  platform: darwin,windows,linux
+  critical: false

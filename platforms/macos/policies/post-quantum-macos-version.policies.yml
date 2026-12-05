@@ -1,0 +1,8 @@
+# Post-quantum readiness: macOS 26+ offers hybrid X25519MLKEM768 key exchange in TLS 1.3 by default.
+# Remediated by controls.macos_updates in the fleet file; Macs that can't run macOS 26 keep failing.
+- name: macOS - Running macOS 26 or later
+  description: Checks that the Mac runs macOS 26 or later, which uses post-quantum key exchange in TLS by default.
+  resolution: Install the latest macOS update. If your Mac can't run macOS 26, contact IT about a replacement.
+  query: SELECT 1 FROM os_version WHERE CAST(major AS INTEGER) >= 26;
+  platform: darwin
+  critical: false
