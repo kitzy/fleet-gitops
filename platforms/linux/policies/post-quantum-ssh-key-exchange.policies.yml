@@ -1,9 +1,10 @@
 # Post-quantum readiness: https://fleetdm.com/guides/track-post-quantum-readiness-with-fleet-policies
 # Report-only for now: no run_script automation. The fix script is available on demand in the Servers fleet.
-# Requires fleetd 1.64.0+ (fleetd 1.64.0 names the table sshd_config; later versions use fleetd_sshd_config).
+# Uses sshd_config, the table name in fleetd 1.64.0 (all hosts as of 2026-12-04). Later fleetd renames it to
+# fleetd_sshd_config because osquery 5.25.0 ships its own sshd_config with different columns: switch the name when hosts upgrade.
 - name: Linux - SSH server offers post-quantum key exchange
   description: Checks that the SSH server offers hybrid post-quantum key exchange (mlkem768x25519 or sntrup761x25519). Hosts without an SSH server pass.
   resolution: Run the enable-post-quantum-ssh-key-exchange.sh script on the host from Fleet. It adds post-quantum key exchange to the SSH server config, validates it with sshd -t, and reloads sshd.
-  query: SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM fleetd_sshd_config) OR EXISTS (SELECT 1 FROM fleetd_sshd_config WHERE keyword = 'kexalgorithms' AND (value LIKE '%mlkem768x25519%' OR value LIKE '%sntrup761x25519%'));
+  query: SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM sshd_config) OR EXISTS (SELECT 1 FROM sshd_config WHERE keyword = 'kexalgorithms' AND (value LIKE '%mlkem768x25519%' OR value LIKE '%sntrup761x25519%'));
   platform: linux
   critical: false
