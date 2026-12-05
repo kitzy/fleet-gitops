@@ -13,6 +13,11 @@ agent_options:
       logger_tls_period: 10
       pack_delimiter: /
   overrides:
+  # fleetd auto-update channels for hosts with no fleet. Matches platforms/agent-options.yml.
+  update_channels:
+    orbit: edge
+    osqueryd: edge
+    desktop: edge
 custom_host_vitals:
   - name: Asset Tag
 labels:
