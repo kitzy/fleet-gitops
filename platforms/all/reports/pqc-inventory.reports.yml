@@ -1,0 +1,23 @@
+# Post-quantum cryptography inventory: https://fleetdm.com/guides/inventory-quantum-vulnerable-cryptography-with-fleet
+# Authorized-key algorithms are already covered by get-authorized-ssh-keys.reports.yml (authorized_keys.* includes algorithm).
+- name: Certificates by key algorithm
+  description: Non-CA certificates with their key algorithm, key strength, and expiration, for post-quantum migration planning.
+  query: SELECT common_name, issuer, key_algorithm, key_strength, signing_algorithm, datetime(CAST(not_valid_after AS INTEGER), 'unixepoch') AS expires, path FROM certificates WHERE ca = '0' AND issuer NOT LIKE '%O=System Identity%' AND path NOT LIKE '%/apsd.keychain';
+  interval: 86400 # 24 hours
+  observer_can_run: true
+  automations_enabled: false
+  platform: darwin,windows,linux
+- name: SSH private keys by type
+  description: SSH key files in users' home directories, with key type and length.
+  query: SELECT u.username, k.path, k.key_type, k.key_length, k.encrypted FROM users u CROSS JOIN user_ssh_keys k USING (uid) WHERE k.key_type != '';
+  interval: 86400 # 24 hours
+  observer_can_run: true
+  automations_enabled: false
+  platform: darwin,windows,linux
+- name: SSH server post-quantum key exchange
+  description: Whether the SSH server offers hybrid post-quantum key exchange. Requires fleetd 1.64.0+.
+  query: SELECT CASE WHEN value LIKE '%mlkem768x25519%' OR value LIKE '%sntrup761x25519%' THEN 'yes' ELSE 'no' END AS post_quantum_kex, value AS kex_algorithms FROM fleetd_sshd_config WHERE keyword = 'kexalgorithms';
+  interval: 86400 # 24 hours
+  observer_can_run: true
+  automations_enabled: false
+  platform: darwin,linux

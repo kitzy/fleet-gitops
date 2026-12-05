@@ -13,6 +13,8 @@ policies:
   - path: ../platforms/linux/policies/os-patching.policies.yml
   - path: ../platforms/linux/policies/linux-emudhra-ca.policies.yml
   - path: ../platforms/linux/policies/wall-kiosk.policies.yml
+  - path: ../platforms/linux/policies/post-quantum-ssh-key-exchange.policies.yml
+  - path: ../platforms/all/policies/certificates-valid-past-2035.policies.yml
 reports:
   - path: ../platforms/all/reports/collect-usb-devices.reports.yml
   - path: ../platforms/all/reports/collect-fleetd-update-channels.reports.yml
@@ -21,6 +23,7 @@ reports:
   - path: ../platforms/all/reports/get-unencrypted-ssh-keys.reports.yml
   - path: ../platforms/all/reports/get-all-listening-ports-by-process.reports.yml
   - path: ../platforms/all/reports/dex-queries.reports.yml
+  - path: ../platforms/all/reports/pqc-inventory.reports.yml
   - path: ../platforms/macos/reports/get-local-administrator-accounts.reports.yml
   - path: ../platforms/macos/reports/get-securetoken-status.reports.yml
   - path: ../platforms/macos/reports/get-builtin-antivirus-status.reports.yml
@@ -36,6 +39,7 @@ controls:
   - path: ../platforms/all/scripts/remove-emudhra-roots-fleetd.sh
   - path: ../platforms/linux/scripts/update-ca-certificates-package.sh
   - path: ../platforms/linux/scripts/wall-kiosk-setup.sh
+  - path: ../platforms/linux/scripts/enable-post-quantum-ssh-key-exchange.sh
   apple_settings:
     configuration_profiles:
     - path: ../platforms/macos/configuration-profiles/all-macos/fleetd-full-disk-access.mobileconfig
