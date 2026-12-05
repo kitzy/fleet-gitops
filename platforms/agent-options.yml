@@ -11,3 +11,9 @@ config:
     distributed_tls_max_attempts: 3
     logger_tls_endpoint: /api/v1/osquery/log
     pack_delimiter: /
+# fleetd auto-update channels (Fleet Premium). Applies to every fleet that uses this file.
+# Removing this block does NOT move hosts back to stable: set each component to stable explicitly.
+update_channels:
+  orbit: edge
+  osqueryd: edge
+  desktop: edge
