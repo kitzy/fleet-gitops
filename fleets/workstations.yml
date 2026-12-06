@@ -14,6 +14,7 @@ controls:
   - path: ../platforms/all/scripts/configure-npmrc-min-release-age.ps1
   - path: ../platforms/all/scripts/remove-emudhra-roots-fleetd.sh
   - path: ../platforms/macos/scripts/remove-emudhra-roots-macos-system.sh
+  - path: ../platforms/macos/scripts/remove-classic-microsoft-teams.sh
 policies:
 - path: ../platforms/macos/policies/macos-device-health.policies.yml
 - path: ../platforms/macos/policies/macos-fma-patch.policies.yml
