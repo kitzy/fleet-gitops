@@ -34,10 +34,6 @@
   description: macOS hosts with Dante Controller installed
   query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.audinate.dante.DanteController';
   label_membership_type: dynamic
-- name: Devin Desktop installed
-  description: macOS hosts with Devin Desktop installed
-  query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.exafunction.windsurf';
-  label_membership_type: dynamic
 - name: Discord installed
   description: macOS hosts with Discord installed
   query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.hnc.Discord';
