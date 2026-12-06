@@ -14,12 +14,14 @@ controls:
   - path: ../platforms/all/scripts/configure-npmrc-min-release-age.ps1
   - path: ../platforms/all/scripts/remove-emudhra-roots-fleetd.sh
   - path: ../platforms/macos/scripts/remove-emudhra-roots-macos-system.sh
+  - path: ../platforms/macos/scripts/remove-classic-microsoft-teams.sh
 policies:
 - path: ../platforms/macos/policies/macos-device-health.policies.yml
 - path: ../platforms/macos/policies/macos-fma-patch.policies.yml
 - path: ../platforms/macos/policies/macos-fma-install.policies.yml
 - path: ../platforms/macos/policies/macos-fleetctl.policies.yml
 - path: ../platforms/macos/policies/macos-emudhra-ca.policies.yml
+- path: ../platforms/macos/policies/macos-retired-apps.policies.yml
 - path: ../platforms/all/policies/npm-user-npmrc-min-release-age.policies.yml
 - path: ../platforms/all/policies/local-llm-models.policies.yml
 - path: ../platforms/macos/policies/post-quantum-macos-version.policies.yml
