@@ -66,14 +66,6 @@
   continuous_automations_enabled: true
   labels_include_any:
   - CleanShot X installed
-- name: Cursor up to date
-  type: patch
-  fleet_maintained_app_slug: cursor/darwin
-  install_software: true
-  continuous_automations_enabled: true
-  patch_deadline: true
-  labels_include_any:
-  - Cursor installed
 - name: Discord up to date
   type: patch
   fleet_maintained_app_slug: discord/darwin

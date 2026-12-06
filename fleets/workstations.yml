@@ -101,9 +101,6 @@ software:
   - slug: cleanshot/darwin
     setup_experience: false
     self_service: true
-  - slug: cursor/darwin
-    setup_experience: false
-    self_service: true
   - slug: dante-controller/darwin
     setup_experience: false
     self_service: true
