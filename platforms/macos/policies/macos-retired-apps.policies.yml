@@ -1,0 +1,14 @@
+- name: macOS - Classic Microsoft Teams not installed
+  query: SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM apps WHERE bundle_identifier = 'com.microsoft.teams');
+  critical: false
+  description: >-
+    Microsoft retired classic Teams (com.microsoft.teams) in 2025. It no longer gets security updates, and the
+    Microsoft Teams Fleet-maintained app patches only new Teams (com.microsoft.teams2), so a classic copy is never
+    patched.
+  resolution: >-
+    Fleet runs remove-classic-microsoft-teams.sh when this policy fails. It removes only bundles whose identifier is
+    com.microsoft.teams, so new Teams stays. Users who need Teams can install it from Fleet Desktop self-service.
+  platform: darwin
+  calendar_events_enabled: false
+  run_script:
+    path: ../scripts/remove-classic-microsoft-teams.sh
