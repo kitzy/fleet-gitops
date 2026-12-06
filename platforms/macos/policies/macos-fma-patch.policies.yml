@@ -66,6 +66,14 @@
   continuous_automations_enabled: true
   labels_include_any:
   - CleanShot X installed
+- name: Codex up to date
+  type: patch
+  fleet_maintained_app_slug: codex-app/darwin
+  install_software: true
+  continuous_automations_enabled: true
+  patch_deadline: true
+  labels_include_any:
+  - Codex installed
 - name: Discord up to date
   type: patch
   fleet_maintained_app_slug: discord/darwin
@@ -74,6 +82,14 @@
   patch_deadline: true
   labels_include_any:
   - Discord installed
+- name: Devin Desktop up to date
+  type: patch
+  fleet_maintained_app_slug: devin-desktop/darwin
+  install_software: true
+  continuous_automations_enabled: true
+  patch_deadline: true
+  labels_include_any:
+  - Devin Desktop installed
 - name: Dante Controller up to date
   type: patch
   fleet_maintained_app_slug: dante-controller/darwin
@@ -278,6 +294,14 @@
   continuous_automations_enabled: true
   labels_include_any:
   - Raycast installed
+- name: SF Symbols up to date
+  type: patch
+  fleet_maintained_app_slug: sf-symbols/darwin
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+  labels_include_any:
+  - SF Symbols installed
 - name: Signal up to date
   type: patch
   fleet_maintained_app_slug: signal/darwin

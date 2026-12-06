@@ -26,9 +26,17 @@
   description: macOS hosts with CleanShot X installed
   query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.getcleanshot.app';
   label_membership_type: dynamic
+- name: Codex installed
+  description: macOS hosts with Codex installed
+  query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.openai.codex';
+  label_membership_type: dynamic
 - name: Dante Controller installed
   description: macOS hosts with Dante Controller installed
   query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.audinate.dante.DanteController';
+  label_membership_type: dynamic
+- name: Devin Desktop installed
+  description: macOS hosts with Devin Desktop installed
+  query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.exafunction.windsurf';
   label_membership_type: dynamic
 - name: Discord installed
   description: macOS hosts with Discord installed
@@ -133,6 +141,10 @@
 - name: Raycast installed
   description: macOS hosts with Raycast installed
   query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.raycast.macos';
+  label_membership_type: dynamic
+- name: SF Symbols installed
+  description: macOS hosts with SF Symbols installed
+  query: SELECT 1 FROM apps WHERE bundle_identifier = 'com.apple.SFSymbols';
   label_membership_type: dynamic
 - name: Signal installed
   description: macOS hosts with Signal installed
