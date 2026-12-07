@@ -286,14 +286,6 @@
   continuous_automations_enabled: true
   labels_include_any:
   - Raycast installed
-- name: SF Symbols up to date
-  type: patch
-  fleet_maintained_app_slug: sf-symbols/darwin
-  install_software: true
-  continuous_automations_enabled: true
-  patch_when_closed: true
-  labels_include_any:
-  - SF Symbols installed
 - name: Signal up to date
   type: patch
   fleet_maintained_app_slug: signal/darwin

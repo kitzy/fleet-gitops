@@ -187,9 +187,6 @@ software:
   - slug: raycast/darwin
     setup_experience: false
     self_service: true
-  - slug: sf-symbols/darwin
-    setup_experience: false
-    self_service: true
   - slug: signal/darwin
     setup_experience: false
     self_service: true
