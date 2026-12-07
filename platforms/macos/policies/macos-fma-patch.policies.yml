@@ -340,7 +340,6 @@
   fleet_maintained_app_slug: tailscale-app/darwin
   install_software: true
   continuous_automations_enabled: true
-  notify_before_patching: true
   labels_include_any:
   - Tailscale installed
 - name: TextExpander up to date
