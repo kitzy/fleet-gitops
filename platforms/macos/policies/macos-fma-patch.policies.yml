@@ -12,14 +12,14 @@
 #                            skips the install while the app is open.
 #   (none)                 - menu bar helpers where a relaunch goes unnoticed. Installs as soon
 #                            as the policy fails.
-- name: 1Password up to date
+- name: "[patch] 1Password up to date"
   type: patch
   fleet_maintained_app_slug: 1password/darwin
   install_software: true
   continuous_automations_enabled: true
   labels_include_any:
   - 1Password installed
-- name: Adobe Acrobat Reader up to date
+- name: "[patch] Adobe Acrobat Reader up to date"
   type: patch
   fleet_maintained_app_slug: adobe-acrobat-reader/darwin
   install_software: true
@@ -27,7 +27,7 @@
   patch_when_closed: true
   labels_include_any:
   - Adobe Acrobat Reader installed
-- name: balenaEtcher up to date
+- name: "[patch] balenaEtcher up to date"
   type: patch
   fleet_maintained_app_slug: balenaetcher/darwin
   install_software: true
@@ -35,7 +35,7 @@
   patch_when_closed: true
   labels_include_any:
   - balenaEtcher installed
-- name: Canva up to date
+- name: "[patch] Canva up to date"
   type: patch
   fleet_maintained_app_slug: canva/darwin
   install_software: true
@@ -43,7 +43,7 @@
   patch_when_closed: true
   labels_include_any:
   - Canva installed
-- name: ChatGPT up to date
+- name: "[patch] ChatGPT up to date"
   type: patch
   fleet_maintained_app_slug: chatgpt/darwin
   install_software: true
@@ -51,7 +51,7 @@
   patch_deadline: true
   labels_include_any:
   - ChatGPT installed
-- name: Claude up to date
+- name: "[patch] Claude up to date"
   type: patch
   fleet_maintained_app_slug: claude/darwin
   install_software: true
@@ -59,14 +59,14 @@
   patch_deadline: true
   labels_include_any:
   - Claude installed
-- name: CleanShot X up to date
+- name: "[patch] CleanShot X up to date"
   type: patch
   fleet_maintained_app_slug: cleanshot/darwin
   install_software: true
   continuous_automations_enabled: true
   labels_include_any:
   - CleanShot X installed
-- name: Codex up to date
+- name: "[patch] Codex up to date"
   type: patch
   fleet_maintained_app_slug: codex-app/darwin
   install_software: true
@@ -74,7 +74,7 @@
   patch_deadline: true
   labels_include_any:
   - Codex installed
-- name: Discord up to date
+- name: "[patch] Discord up to date"
   type: patch
   fleet_maintained_app_slug: discord/darwin
   install_software: true
@@ -82,7 +82,7 @@
   patch_deadline: true
   labels_include_any:
   - Discord installed
-- name: Dante Controller up to date
+- name: "[patch] Dante Controller up to date"
   type: patch
   fleet_maintained_app_slug: dante-controller/darwin
   install_software: true
@@ -90,7 +90,7 @@
   patch_when_closed: true
   labels_include_any:
   - Dante Controller installed
-- name: DisplayLink up to date
+- name: "[patch] DisplayLink up to date"
   type: patch
   fleet_maintained_app_slug: displaylink/darwin
   install_software: true
@@ -98,7 +98,7 @@
   notify_before_patching: true
   labels_include_any:
   - DisplayLink installed
-- name: Docker Desktop up to date
+- name: "[patch] Docker Desktop up to date"
   type: patch
   fleet_maintained_app_slug: docker-desktop/darwin
   install_software: true
@@ -106,7 +106,7 @@
   patch_deadline: true
   labels_include_any:
   - Docker Desktop installed
-- name: DYMO Connect up to date
+- name: "[patch] DYMO Connect up to date"
   type: patch
   fleet_maintained_app_slug: dymo-connect/darwin
   install_software: true
@@ -114,7 +114,7 @@
   patch_when_closed: true
   labels_include_any:
   - DYMO Connect installed
-- name: Elgato Control Center up to date
+- name: "[patch] Elgato Control Center up to date"
   type: patch
   fleet_maintained_app_slug: elgato-control-center/darwin
   install_software: true
@@ -122,7 +122,7 @@
   notify_before_patching: true
   labels_include_any:
   - Elgato Control Center installed
-- name: Elgato Stream Deck up to date
+- name: "[patch] Elgato Stream Deck up to date"
   type: patch
   fleet_maintained_app_slug: elgato-stream-deck/darwin
   install_software: true
@@ -130,14 +130,14 @@
   notify_before_patching: true
   labels_include_any:
   - Elgato Stream Deck installed
-- name: Fleet Desktop up to date
+- name: "[patch] Fleet Desktop up to date"
   type: patch
   fleet_maintained_app_slug: fleet-desktop/darwin
   install_software: true
   continuous_automations_enabled: true
   labels_include_any:
   - Fleet Desktop installed
-- name: Ghostty up to date
+- name: "[patch] Ghostty up to date"
   type: patch
   fleet_maintained_app_slug: ghostty/darwin
   install_software: true
@@ -145,7 +145,7 @@
   patch_when_closed: true
   labels_include_any:
   - Ghostty installed
-- name: GitHub Desktop up to date
+- name: "[patch] GitHub Desktop up to date"
   type: patch
   fleet_maintained_app_slug: github/darwin
   install_software: true
@@ -153,7 +153,7 @@
   patch_when_closed: true
   labels_include_any:
   - GitHub Desktop installed
-- name: Google Chrome up to date
+- name: "[patch] Google Chrome up to date"
   type: patch
   fleet_maintained_app_slug: google-chrome/darwin
   install_software: true
@@ -161,14 +161,14 @@
   patch_deadline: true
   labels_include_any:
   - Google Chrome installed
-- name: Google Drive up to date
+- name: "[patch] Google Drive up to date"
   type: patch
   fleet_maintained_app_slug: google-drive/darwin
   install_software: true
   continuous_automations_enabled: true
   labels_include_any:
   - Google Drive installed
-- name: GPG Suite up to date
+- name: "[patch] GPG Suite up to date"
   type: patch
   fleet_maintained_app_slug: gpg-suite/darwin
   install_software: true
@@ -176,7 +176,7 @@
   patch_when_closed: true
   labels_include_any:
   - GPG Suite installed
-- name: HandBrake up to date
+- name: "[patch] HandBrake up to date"
   type: patch
   fleet_maintained_app_slug: handbrake-app/darwin
   install_software: true
@@ -184,7 +184,7 @@
   patch_when_closed: true
   labels_include_any:
   - HandBrake installed
-- name: iMazing Converter up to date
+- name: "[patch] iMazing Converter up to date"
   type: patch
   fleet_maintained_app_slug: imazing-converter/darwin
   install_software: true
@@ -192,7 +192,7 @@
   patch_when_closed: true
   labels_include_any:
   - iMazing Converter installed
-- name: iMazing Profile Editor up to date
+- name: "[patch] iMazing Profile Editor up to date"
   type: patch
   fleet_maintained_app_slug: imazing-profile-editor/darwin
   install_software: true
@@ -200,7 +200,7 @@
   patch_when_closed: true
   labels_include_any:
   - iMazing Profile Editor installed
-- name: iTerm2 up to date
+- name: "[patch] iTerm2 up to date"
   type: patch
   fleet_maintained_app_slug: iterm2/darwin
   install_software: true
@@ -208,7 +208,7 @@
   patch_when_closed: true
   labels_include_any:
   - iTerm2 installed
-- name: Logi Options+ up to date
+- name: "[patch] Logi Options+ up to date"
   type: patch
   fleet_maintained_app_slug: logi-options+/darwin
   install_software: true
@@ -216,14 +216,14 @@
   notify_before_patching: true
   labels_include_any:
   - Logi Options+ installed
-- name: MeetingBar up to date
+- name: "[patch] MeetingBar up to date"
   type: patch
   fleet_maintained_app_slug: meetingbar/darwin
   install_software: true
   continuous_automations_enabled: true
   labels_include_any:
   - MeetingBar installed
-- name: Microsoft Teams up to date
+- name: "[patch] Microsoft Teams up to date"
   type: patch
   fleet_maintained_app_slug: microsoft-teams/darwin
   install_software: true
@@ -231,7 +231,7 @@
   patch_deadline: true
   labels_include_any:
   - Microsoft Teams installed
-- name: Visual Studio Code up to date
+- name: "[patch] Visual Studio Code up to date"
   type: patch
   fleet_maintained_app_slug: visual-studio-code/darwin
   install_software: true
@@ -239,7 +239,7 @@
   patch_deadline: true
   labels_include_any:
   - Visual Studio Code installed
-- name: Notion up to date
+- name: "[patch] Notion up to date"
   type: patch
   fleet_maintained_app_slug: notion/darwin
   install_software: true
@@ -247,7 +247,7 @@
   patch_deadline: true
   labels_include_any:
   - Notion installed
-- name: Ollama up to date
+- name: "[patch] Ollama up to date"
   type: patch
   fleet_maintained_app_slug: ollama/darwin
   install_software: true
@@ -255,7 +255,7 @@
   notify_before_patching: true
   labels_include_any:
   - Ollama installed
-- name: Postman up to date
+- name: "[patch] Postman up to date"
   type: patch
   fleet_maintained_app_slug: postman/darwin
   install_software: true
@@ -263,7 +263,7 @@
   patch_deadline: true
   labels_include_any:
   - Postman installed
-- name: QLab up to date
+- name: "[patch] QLab up to date"
   type: patch
   fleet_maintained_app_slug: qlab/darwin
   install_software: true
@@ -271,7 +271,7 @@
   patch_when_closed: true
   labels_include_any:
   - QLab installed
-- name: Raspberry Pi Imager up to date
+- name: "[patch] Raspberry Pi Imager up to date"
   type: patch
   fleet_maintained_app_slug: raspberry-pi-imager/darwin
   install_software: true
@@ -279,14 +279,14 @@
   patch_when_closed: true
   labels_include_any:
   - Raspberry Pi Imager installed
-- name: Raycast up to date
+- name: "[patch] Raycast up to date"
   type: patch
   fleet_maintained_app_slug: raycast/darwin
   install_software: true
   continuous_automations_enabled: true
   labels_include_any:
   - Raycast installed
-- name: Signal up to date
+- name: "[patch] Signal up to date"
   type: patch
   fleet_maintained_app_slug: signal/darwin
   install_software: true
@@ -294,7 +294,7 @@
   patch_deadline: true
   labels_include_any:
   - Signal installed
-- name: Slack up to date
+- name: "[patch] Slack up to date"
   type: patch
   fleet_maintained_app_slug: slack/darwin
   install_software: true
@@ -302,7 +302,7 @@
   patch_deadline: true
   labels_include_any:
   - Slack installed
-- name: Spotify up to date
+- name: "[patch] Spotify up to date"
   type: patch
   fleet_maintained_app_slug: spotify/darwin
   install_software: true
@@ -311,7 +311,7 @@
   labels_include_any:
   - Spotify installed
 # Disabled until https://github.com/fleetdm/fleet/issues/57336 is fixed (installer extension too long). Re-enable after.
-# - name: Steam up to date
+# - name: "[patch] Steam up to date"
 #   type: patch
 #   fleet_maintained_app_slug: steam/darwin
 #   install_software: true
@@ -319,7 +319,7 @@
 #   patch_when_closed: true
 #   labels_include_any:
 #   - Steam installed
-- name: Sublime Text up to date
+- name: "[patch] Sublime Text up to date"
   type: patch
   fleet_maintained_app_slug: sublime-text/darwin
   install_software: true
@@ -327,7 +327,7 @@
   patch_deadline: true
   labels_include_any:
   - Sublime Text installed
-- name: Suspicious Package up to date
+- name: "[patch] Suspicious Package up to date"
   type: patch
   fleet_maintained_app_slug: suspicious-package/darwin
   install_software: true
@@ -335,21 +335,21 @@
   patch_when_closed: true
   labels_include_any:
   - Suspicious Package installed
-- name: Tailscale up to date
+- name: "[patch] Tailscale up to date"
   type: patch
   fleet_maintained_app_slug: tailscale-app/darwin
   install_software: true
   continuous_automations_enabled: true
   labels_include_any:
   - Tailscale installed
-- name: TextExpander up to date
+- name: "[patch] TextExpander up to date"
   type: patch
   fleet_maintained_app_slug: textexpander/darwin
   install_software: true
   continuous_automations_enabled: true
   labels_include_any:
   - TextExpander installed
-- name: The Unarchiver up to date
+- name: "[patch] The Unarchiver up to date"
   type: patch
   fleet_maintained_app_slug: the-unarchiver/darwin
   install_software: true
@@ -357,7 +357,7 @@
   patch_when_closed: true
   labels_include_any:
   - The Unarchiver installed
-- name: Transmit up to date
+- name: "[patch] Transmit up to date"
   type: patch
   fleet_maintained_app_slug: transmit/darwin
   install_software: true
@@ -365,7 +365,7 @@
   patch_when_closed: true
   labels_include_any:
   - Transmit installed
-- name: UTM up to date
+- name: "[patch] UTM up to date"
   type: patch
   fleet_maintained_app_slug: utm/darwin
   install_software: true
@@ -373,7 +373,7 @@
   patch_when_closed: true
   labels_include_any:
   - UTM installed
-- name: VLC up to date
+- name: "[patch] VLC up to date"
   type: patch
   fleet_maintained_app_slug: vlc/darwin
   install_software: true
@@ -381,7 +381,7 @@
   patch_when_closed: true
   labels_include_any:
   - VLC installed
-- name: WhatsApp up to date
+- name: "[patch] WhatsApp up to date"
   type: patch
   fleet_maintained_app_slug: whatsapp/darwin
   install_software: true
@@ -389,7 +389,7 @@
   patch_deadline: true
   labels_include_any:
   - WhatsApp installed
-- name: Yubico Authenticator up to date
+- name: "[patch] Yubico Authenticator up to date"
   type: patch
   fleet_maintained_app_slug: yubico-authenticator/darwin
   install_software: true
@@ -397,7 +397,7 @@
   patch_when_closed: true
   labels_include_any:
   - Yubico Authenticator installed
-- name: Zoom up to date
+- name: "[patch] Zoom up to date"
   type: patch
   fleet_maintained_app_slug: zoom/darwin
   install_software: true
