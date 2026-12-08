@@ -2,7 +2,7 @@
 # existing installs on the Fleet server's version; the label keeps it from installing fleetctl on
 # Macs that never opted in. The version below is bumped with fleetctl.package.yml by the
 # "Bump fleetctl" workflow.
-- name: fleetctl up to date
+- name: "[patch] fleetctl up to date"
   platform: darwin
   description: This policy checks that fleetctl matches the Fleet server version.
   resolution: Fleet will install the matching fleetctl package on hosts where this policy fails.
