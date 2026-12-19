@@ -20,7 +20,7 @@ set -euo pipefail
 # matching version in platforms/linux/policies/wall-kiosk.policies.yml. The
 # policy then fails on the kiosk and Fleet reruns this script.
 
-KIOSK_VERSION=4
+KIOSK_VERSION=5
 DASHBOARD_URL="http://10.62.1.82/dashboard-wall" # Home Assistant on the LAN
 OUTPUT="HDMI-A-1"
 MODE="1920x1080"
@@ -116,6 +116,8 @@ done
 #   - reload the dashboard when Chromium is stuck on its error page, e.g. when
 #     Home Assistant was unreachable at boot (Chromium doesn't retry by itself)
 #     or the kiosk ended up on the login page;
+#   - reload the dashboard when it has stopped updating: the page is still up,
+#     but its connection to Home Assistant is dead and hasn't come back;
 #   - hide Home Assistant's sidebar. "Always hide the sidebar" is stored in the
 #     browser's localStorage (dockedSidebar = "always_hidden"), not with the
 #     user, and has no URL or config option.
@@ -130,8 +132,10 @@ Managed by Fleet: wall-kiosk-setup.sh. Runs for as long as the kiosk session.
 Usage: watchdog.py DASHBOARD_URL [PORT]
 """
 import json
+import socket
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 import websocket
@@ -141,12 +145,27 @@ PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 9222
 WANT = json.dumps("always_hidden")  # localStorage holds JSON: "always_hidden"
 CHECK_EVERY = 30  # seconds between checks
 OFF_DASHBOARD_LIMIT = 120  # seconds on an error or login page before reloading
+STALE_LIMIT = 180  # seconds without a live Home Assistant connection before reloading
 
 STATE_JS = """JSON.stringify({
   href: location.href,
   sidebar: (() => { try { return localStorage.getItem('dockedSidebar'); }
                     catch (e) { return null; } })()
 })"""
+
+# True if Home Assistant answers a ping over the page's own WebSocket. Asking
+# for an answer also catches a connection that died without being closed, which
+# the frontend can keep reporting as connected.
+LIVE_JS = """(async () => {
+  try {
+    const hass = document.querySelector('home-assistant')?.hass;
+    if (!hass?.connected) return false;
+    return await Promise.race([
+      hass.connection.ping().then(() => true),
+      new Promise((resolve) => setTimeout(() => resolve(false), 10000)),
+    ]);
+  } catch (e) { return false; }
+})()"""
 
 
 def log(message):
@@ -159,6 +178,16 @@ def page_websocket_url():
             if target.get("type") == "page" and target.get("webSocketDebuggerUrl"):
                 return target["webSocketDebuggerUrl"]
     return None
+
+
+def home_assistant_reachable():
+    url = urllib.parse.urlsplit(DASHBOARD_URL)
+    port = url.port or (443 if url.scheme == "https" else 80)
+    try:
+        with socket.create_connection((url.hostname, port), timeout=5):
+            return True
+    except OSError:
+        return False
 
 
 class Page:
@@ -180,15 +209,21 @@ class Page:
         result = self.call("Runtime.evaluate", {"expression": STATE_JS, "returnByValue": True})
         return json.loads(result["result"]["value"])
 
+    def live(self):
+        result = self.call("Runtime.evaluate", {
+            "expression": LIVE_JS, "awaitPromise": True, "returnByValue": True})
+        return result["result"].get("value") is True
+
     def close(self):
         self.ws.close()
 
 
-def check(off_since):
-    """One pass. Returns the time the page first went off the dashboard, or None."""
+def check(off_since, stale_since):
+    """One pass. Returns when the page first went off the dashboard and when it
+    first stopped updating, each None if it's fine."""
     ws_url = page_websocket_url()
     if not ws_url:
-        return off_since
+        return off_since, stale_since
     page = Page(ws_url)
     try:
         state = page.state()
@@ -201,24 +236,39 @@ def check(off_since):
             if href.startswith("chrome-error:") or now - off_since >= OFF_DASHBOARD_LIMIT:
                 log(f"not on the dashboard ({href.split('?')[0]}); loading it")
                 page.call("Page.navigate", {"url": DASHBOARD_URL})
-                return now
-            return off_since
+                return now, None
+            return off_since, None
         if state["sidebar"] != WANT:
             page.call("Runtime.evaluate", {
                 "expression": f"localStorage.setItem('dockedSidebar', {json.dumps(WANT)}); true"})
             page.call("Page.reload")
             log(f"sidebar hidden (was {state['sidebar']})")
-        return None
+            return None, None
+        if page.live():
+            if stale_since:
+                log("dashboard is updating again")
+            return None, None
+        now = time.monotonic()
+        if not stale_since:
+            log("dashboard lost its connection to Home Assistant")
+            return None, now
+        # Reloading while Home Assistant is unreachable would only swap the
+        # last known dashboard for an error page.
+        if now - stale_since >= STALE_LIMIT and home_assistant_reachable():
+            log("dashboard isn't updating; reloading it")
+            page.call("Page.navigate", {"url": DASHBOARD_URL})
+            return None, now
+        return None, stale_since
     finally:
         page.close()
 
 
 def main():
     log(f"watching {DASHBOARD_URL}")
-    off_since = None
+    off_since = stale_since = None
     while True:
         try:
-            off_since = check(off_since)
+            off_since, stale_since = check(off_since, stale_since)
         except Exception as exc:  # Chromium starting up or restarting
             log(f"check failed: {exc}")
         time.sleep(CHECK_EVERY)
@@ -300,6 +350,133 @@ Name=wall-kiosk-blank
 Comment=Transparent cursors for the wall kiosk. Managed by Fleet: wall-kiosk-setup.sh.
 EOF
 
+# 4c. Keep the system log across restarts, so there's something to read after a
+# freeze. Raspberry Pi OS keeps it in memory only (40-rpi-volatile-storage.conf)
+# to spare the SD card; the size cap and the 1-minute sync limit the wear.
+journald_conf=/etc/systemd/journald.conf.d/50-wall-kiosk.conf
+before=$(cksum "$journald_conf" 2>/dev/null || true)
+write_file "$journald_conf" 0644 <<'EOF'
+# Managed by Fleet: wall-kiosk-setup.sh
+[Journal]
+Storage=persistent
+SystemMaxUse=100M
+SyncIntervalSec=1m
+EOF
+if [[ "$(cksum "$journald_conf")" != "$before" ]]; then
+    install -d -m 2755 -g systemd-journal /var/log/journal
+    systemctl restart systemd-journald.service
+    journalctl --flush
+fi
+
+# 4d. Wi-Fi is the kiosk's only connection. Turn off its power saving, which can
+# cause dropouts. NetworkManager applies the setting at the next connection;
+# iw applies it now, without dropping the current one.
+nm_conf=/etc/NetworkManager/conf.d/90-wall-kiosk.conf
+write_file "$nm_conf" 0644 <<'EOF'
+# Managed by Fleet: wall-kiosk-setup.sh
+[connection-wall-kiosk]
+match-device=type:wifi
+wifi.powersave=2
+EOF
+nmcli general reload conf || log "couldn't reload NetworkManager's configuration"
+iw dev wlan0 set power_save off || log "couldn't turn off Wi-Fi power saving now"
+
+# 4e. Recover the network. Every minute, check that Home Assistant or the router
+# answers (either one means the Pi's own connection works). After 3 failures in
+# a row, and every 5 after that, reconnect Wi-Fi. After 10, reboot, but only
+# once per outage: the marker stays until the network is back, so a router that's
+# down for hours doesn't put the Pi in a reboot loop.
+write_file /usr/local/lib/wall-kiosk/network-check.sh 0755 <<'EOF'
+#!/bin/bash
+# Managed by Fleet: wall-kiosk-setup.sh. Run every minute by
+# wall-kiosk-network.timer. Usage: network-check.sh DASHBOARD_URL
+set -uo pipefail
+
+RECONNECT_AFTER=3
+RECONNECT_EVERY=5
+REBOOT_AFTER=10
+RUN_DIR=${RUN_DIR:-/run/wall-kiosk}
+STATE_DIR=${STATE_DIR:-/var/lib/wall-kiosk}
+failures_file=$RUN_DIR/network-failures
+gateway_file=$STATE_DIR/gateway
+reboot_marker=$STATE_DIR/network-reboot
+
+hostport=${1#*://}
+hostport=${hostport%%/*}
+host=${hostport%%:*}
+port=80
+[[ $1 == https://* ]] && port=443
+[[ $hostport == *:* ]] && port=${hostport##*:}
+
+mkdir -p "$RUN_DIR" "$STATE_DIR"
+failures=$(cat "$failures_file" 2>/dev/null)
+[[ $failures =~ ^[0-9]+$ ]] || failures=0
+
+# The route disappears with the connection, so remember the last router.
+gateway=$(ip -4 route show default | awk '{ print $3; exit }')
+if [[ -n $gateway ]]; then
+    [[ $gateway == "$(cat "$gateway_file" 2>/dev/null)" ]] || echo "$gateway" > "$gateway_file"
+else
+    gateway=$(cat "$gateway_file" 2>/dev/null)
+fi
+
+online() {
+    timeout 5 bash -c 'exec 3<>"/dev/tcp/$0/$1"' "$host" "$port" 2>/dev/null && return 0
+    [[ -n $gateway ]] && ping -c 2 -W 3 -q "$gateway" >/dev/null 2>&1
+}
+
+if online; then
+    (( failures )) && echo "network is back after $failures failed checks"
+    rm -f "$failures_file" "$reboot_marker"
+    exit 0
+fi
+
+failures=$(( failures + 1 ))
+echo "$failures" > "$failures_file"
+echo "neither Home Assistant ($host) nor the router (${gateway:-unknown}) answers; failed checks: $failures"
+
+if (( failures >= REBOOT_AFTER )) && [[ ! -e $reboot_marker ]]; then
+    if systemctl is-active --quiet wall-kiosk-apply.service; then
+        echo "kiosk setup is running; not rebooting yet"
+    else
+        echo "still offline; rebooting (once per outage)"
+        touch "$reboot_marker"
+        sync
+        systemctl reboot
+        exit 0
+    fi
+fi
+
+if (( failures >= RECONNECT_AFTER && (failures - RECONNECT_AFTER) % RECONNECT_EVERY == 0 )); then
+    echo "reconnecting Wi-Fi"
+    nmcli --wait 40 device connect wlan0
+fi
+exit 0
+EOF
+write_file /etc/systemd/system/wall-kiosk-network.service 0644 <<EOF
+# Managed by Fleet: wall-kiosk-setup.sh
+[Unit]
+Description=Check the wall kiosk's network and recover it
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/wall-kiosk/network-check.sh $DASHBOARD_URL
+TimeoutStartSec=90
+EOF
+write_file /etc/systemd/system/wall-kiosk-network.timer 0644 <<'EOF'
+# Managed by Fleet: wall-kiosk-setup.sh
+[Unit]
+Description=Check the wall kiosk's network every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+EOF
+
 # 5. PAM stack and unit for cage on tty1 (the pattern from cage's docs).
 write_file /etc/pam.d/wall-kiosk 0644 <<'EOF'
 auth     required pam_unix.so nullok
@@ -343,6 +520,8 @@ if [[ "$(systemctl get-default)" != graphical.target ]]; then
     systemctl set-default graphical.target
 fi
 systemctl enable wall-kiosk.service
+systemctl enable wall-kiosk-network.timer
+systemctl restart wall-kiosk-network.timer
 if (( changed )); then
     log "configuration changed; restarting the kiosk"
     systemctl restart wall-kiosk.service
