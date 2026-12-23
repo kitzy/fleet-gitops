@@ -2,7 +2,7 @@
 # When you change workstations.yml, make the same change here.
 policies:
 - path: ../platforms/macos/policies/macos-device-health.policies.yml
-- path: ../platforms/macos/policies/macos-fma-patch.policies.yml
+# - path: ../platforms/macos/policies/macos-fma-patch.policies.yml # waiting for its apps, see fleet_maintained_apps
 - path: ../platforms/macos/policies/macos-fma-install.policies.yml
 - path: ../platforms/macos/policies/macos-fleetctl.policies.yml
 - path: ../platforms/macos/policies/macos-emudhra-ca.policies.yml
@@ -15,7 +15,7 @@ policies:
 - path: ../platforms/macos/policies/macos-gatekeeper.policies.yml
 # Windows equivalents
 - path: ../platforms/windows/policies/windows-device-health.policies.yml
-- path: ../platforms/windows/policies/windows-fma-patch.policies.yml
+# - path: ../platforms/windows/policies/windows-fma-patch.policies.yml # waiting for its apps, see fleet_maintained_apps
 - path: ../platforms/windows/policies/windows-fleetctl.policies.yml
 - path: ../platforms/windows/policies/windows-emudhra-ca.policies.yml
 - path: ../platforms/windows/policies/windows-retired-apps.policies.yml
@@ -167,9 +167,14 @@ software:
   - path: ../platforms/macos/software/fleetctl.package.yml
   - path: ../platforms/windows/software/fleetctl.package.yml
   fleet_maintained_apps:
-  - slug: 1password/darwin
-    setup_experience: false
-    self_service: true
+  # Commented-out apps are waiting to be added in small batches. Fleet has to download each one for
+  # this fleet, and it keeps a whole batch on the server's small local disk. It crashed at about 1.4 GB.
+  # Add about 500 MB per merge. Apps already stored for this fleet are skipped, so each one is only
+  # downloaded again when it updates. Turn on the two *-fma-patch policy files above once every app
+  # they name is here.
+  # - slug: 1password/darwin
+  #   setup_experience: false
+  #   self_service: true
   - slug: adobe-acrobat-reader/darwin
     setup_experience: false
     self_service: true
@@ -224,12 +229,12 @@ software:
   - slug: github/darwin
     setup_experience: false
     self_service: true
-  - slug: google-chrome/darwin
-    setup_experience: false
-    self_service: true
-  - slug: google-drive/darwin
-    setup_experience: false
-    self_service: true
+  # - slug: google-chrome/darwin
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: google-drive/darwin
+  #   setup_experience: false
+  #   self_service: true
   - slug: gpg-suite/darwin
     setup_experience: false
     self_service: true
@@ -245,18 +250,18 @@ software:
   - slug: iterm2/darwin
     setup_experience: false
     self_service: true
-  - slug: logi-options+/darwin
-    setup_experience: false
-    self_service: true
+  # - slug: logi-options+/darwin
+  #   setup_experience: false
+  #   self_service: true
   - slug: meetingbar/darwin
     setup_experience: false
     self_service: true
   - slug: microsoft-teams/darwin
     setup_experience: false
     self_service: true
-  - slug: visual-studio-code/darwin
-    setup_experience: false
-    self_service: true
+  # - slug: visual-studio-code/darwin
+  #   setup_experience: false
+  #   self_service: true
   - slug: notion/darwin
     setup_experience: false
     self_service: true
@@ -278,12 +283,12 @@ software:
   - slug: signal/darwin
     setup_experience: false
     self_service: true
-  - slug: slack/darwin
-    setup_experience: false
-    self_service: true
-  - slug: spotify/darwin
-    setup_experience: false
-    self_service: true
+  # - slug: slack/darwin
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: spotify/darwin
+  #   setup_experience: false
+  #   self_service: true
   # Disabled until https://github.com/fleetdm/fleet/issues/57336 is fixed (installer extension too long). Re-enable after.
   # - slug: steam/darwin
   #   setup_experience: false
@@ -312,44 +317,44 @@ software:
   - slug: vlc/darwin
     setup_experience: false
     self_service: true
-  - slug: whatsapp/darwin
-    setup_experience: false
-    self_service: true
+  # - slug: whatsapp/darwin
+  #   setup_experience: false
+  #   self_service: true
   - slug: yubico-authenticator/darwin
     setup_experience: false
     self_service: true
-  - slug: zoom/darwin
-    setup_experience: false
-    self_service: true
+  # - slug: zoom/darwin
+  #   setup_experience: false
+  #   self_service: true
   # Windows equivalents. Adobe Acrobat Reader, ChatGPT, Docker and Ollama are left out: their
   # installers are 590 MB to 2 GB, and downloads pass through the Fleet server's small local disk.
-  - slug: 1password/windows
-    setup_experience: false
-    self_service: true
-  - slug: claude/windows
-    setup_experience: false
-    self_service: true
-  - slug: github-desktop/windows
-    setup_experience: false
-    self_service: true
-  - slug: google-chrome/windows
-    setup_experience: false
-    self_service: true
-  - slug: google-drive/windows
-    setup_experience: false
-    self_service: true
-  - slug: visual-studio-code/windows
-    setup_experience: false
-    self_service: true
-  - slug: slack/windows
-    setup_experience: false
-    self_service: true
-  - slug: tailscale/windows
-    setup_experience: false
-    self_service: true
-  - slug: zoom/windows
-    setup_experience: false
-    self_service: true
+  # - slug: 1password/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: claude/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: github-desktop/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: google-chrome/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: google-drive/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: visual-studio-code/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: slack/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: tailscale/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: zoom/windows
+  #   setup_experience: false
+  #   self_service: true
   app_store_apps:
   # Control browser for the per-app VPN test: not listed in the agent's
   # tunneled_apps, so its traffic should stay off WARP.
