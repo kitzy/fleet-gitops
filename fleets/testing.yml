@@ -326,28 +326,7 @@ software:
   - slug: 1password/windows
     setup_experience: false
     self_service: true
-  - slug: balenaetcher/windows
-    setup_experience: false
-    self_service: true
-  - slug: bambu-studio/windows
-    setup_experience: false
-    self_service: true
-  - slug: canva/windows
-    setup_experience: false
-    self_service: true
   - slug: claude/windows
-    setup_experience: false
-    self_service: true
-  - slug: discord/windows
-    setup_experience: false
-    self_service: true
-  - slug: displaylink/windows
-    setup_experience: false
-    self_service: true
-  - slug: elgato-control-center/windows
-    setup_experience: false
-    self_service: true
-  - slug: elgato-stream-deck/windows
     setup_experience: false
     self_service: true
   - slug: github-desktop/windows
@@ -359,58 +338,13 @@ software:
   - slug: google-drive/windows
     setup_experience: false
     self_service: true
-  - slug: gpg4win/windows
-    setup_experience: false
-    self_service: true
-  - slug: handbrake/windows
-    setup_experience: false
-    self_service: true
-  - slug: imazing-heic-converter/windows
-    setup_experience: false
-    self_service: true
-  - slug: imazing-profile-editor/windows
-    setup_experience: false
-    self_service: true
-  - slug: logi-options+/windows
-    setup_experience: false
-    self_service: true
-  - slug: microsoft-teams/windows
-    setup_experience: false
-    self_service: true
   - slug: visual-studio-code/windows
-    setup_experience: false
-    self_service: true
-  - slug: notion/windows
-    setup_experience: false
-    self_service: true
-  - slug: postman/windows
-    setup_experience: false
-    self_service: true
-  - slug: raspberry-pi-imager/windows
-    setup_experience: false
-    self_service: true
-  - slug: signal/windows
     setup_experience: false
     self_service: true
   - slug: slack/windows
     setup_experience: false
     self_service: true
-  - slug: spotify/windows
-    setup_experience: false
-    self_service: true
-  - slug: sublime-text/windows
-    setup_experience: false
-    self_service: true
   - slug: tailscale/windows
-    setup_experience: false
-    self_service: true
-  - slug: textexpander/windows
-    setup_experience: false
-    self_service: true
-  - slug: vlc/windows
-    setup_experience: false
-    self_service: true
-  - slug: yubico-authenticator/windows
     setup_experience: false
     self_service: true
   - slug: zoom/windows
