@@ -5,11 +5,10 @@
       AND NOT EXISTS (SELECT 1 FROM file WHERE path LIKE 'C:\Users\%\AppData\Local\Microsoft\Teams\current\Teams.exe');
   critical: false
   description: >-
-    Microsoft retired classic Teams in 2025. It no longer gets security updates, and the Microsoft Teams
-    Fleet-maintained app patches only new Teams, so a classic copy is never patched.
+    Microsoft retired classic Teams in 2025. It no longer gets security updates, so a classic copy is never patched.
   resolution: >-
     Fleet runs remove-classic-microsoft-teams.ps1 when this policy fails. It removes only classic Teams, so new Teams
-    stays. Users who need Teams can install it from self-service.
+    stays.
   platform: windows
   calendar_events_enabled: false
   run_script:
