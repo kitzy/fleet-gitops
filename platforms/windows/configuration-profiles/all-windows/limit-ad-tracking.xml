@@ -1,0 +1,12 @@
+<Replace>
+  <!-- Turn off the advertising ID -->
+  <Item>
+    <Meta>
+      <Format xmlns="syncml:metinf">int</Format>
+    </Meta>
+    <Target>
+      <LocURI>./Device/Vendor/MSFT/Policy/Config/Privacy/DisableAdvertisingId</LocURI>
+    </Target>
+    <Data>1</Data>
+  </Item>
+</Replace>

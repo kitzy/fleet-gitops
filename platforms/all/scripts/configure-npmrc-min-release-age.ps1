@@ -5,12 +5,15 @@
 
 $ErrorActionPreference = "Stop"
 $minVal = 0.5
+# Windows PowerShell's "-Encoding utf8" adds a byte order mark, which hides the first line's key from
+# npm and from the policy that runs this script.
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 function Update-NpmrcFile {
     param([string]$Path)
 
     if (-not (Test-Path -LiteralPath $Path)) {
-        Set-Content -LiteralPath $Path -Value "min-release-age=$minVal" -Encoding utf8
+        [IO.File]::WriteAllText($Path, "min-release-age=$minVal`n", $utf8NoBom)
         return
     }
 
@@ -49,7 +52,7 @@ function Update-NpmrcFile {
         $out.Add("min-release-age=$minVal")
     }
 
-    Set-Content -LiteralPath $Path -Value ($out -join "`n") -Encoding utf8
+    [IO.File]::WriteAllText($Path, (($out -join "`n") + "`n"), $utf8NoBom)
 }
 
 Get-ChildItem -Path "C:\Users" -Directory -ErrorAction SilentlyContinue | ForEach-Object {

@@ -1,0 +1,11 @@
+- name: Get BitLocker protectors on Windows
+  description: >-
+    BitLocker status and key protectors for each volume. The closest equivalent of the macOS SecureToken report, which shows who can unlock FileVault.
+  query: |
+    SELECT drive_letter, protection_status, conversion_status, percentage_encrypted, encryption_method, protector_types
+    FROM bitlocker_info;
+  interval: 21600 # 6 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows

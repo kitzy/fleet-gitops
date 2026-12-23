@@ -1,17 +1,99 @@
+# Mirrors fleets/workstations.yml, plus Windows equivalents and tests that only run here.
+# When you change workstations.yml, make the same change here.
 policies:
+- path: ../platforms/macos/policies/macos-device-health.policies.yml
+# - path: ../platforms/macos/policies/macos-fma-patch.policies.yml # waiting for its apps, see fleet_maintained_apps
+- path: ../platforms/macos/policies/macos-fma-install.policies.yml
+- path: ../platforms/macos/policies/macos-fleetctl.policies.yml
+- path: ../platforms/macos/policies/macos-emudhra-ca.policies.yml
+- path: ../platforms/macos/policies/macos-retired-apps.policies.yml
+- path: ../platforms/all/policies/npm-user-npmrc-min-release-age.policies.yml
+- path: ../platforms/all/policies/local-llm-models.policies.yml
+- path: ../platforms/macos/policies/post-quantum-macos-version.policies.yml
+- path: ../platforms/all/policies/certificates-valid-past-2035.policies.yml
+# Testing only
 - path: ../platforms/macos/policies/macos-gatekeeper.policies.yml
+# Windows equivalents
+- path: ../platforms/windows/policies/windows-device-health.policies.yml
+# - path: ../platforms/windows/policies/windows-fma-patch.policies.yml # waiting for its apps, see fleet_maintained_apps
+- path: ../platforms/windows/policies/windows-fleetctl.policies.yml
+- path: ../platforms/windows/policies/windows-emudhra-ca.policies.yml
+- path: ../platforms/windows/policies/windows-retired-apps.policies.yml
+- path: ../platforms/windows/policies/post-quantum-windows-version.policies.yml
 reports:
+- path: ../platforms/all/reports/collect-usb-devices.reports.yml
+- path: ../platforms/all/reports/collect-fleetd-update-channels.reports.yml
+- path: ../platforms/all/reports/collect-failed-login-attempts.reports.yml
+- path: ../platforms/all/reports/get-authorized-ssh-keys.reports.yml
+- path: ../platforms/all/reports/get-unencrypted-ssh-keys.reports.yml
+- path: ../platforms/all/reports/get-installed-chrome-extensions.reports.yml
+- path: ../platforms/all/reports/get-installed-vscode-extensions.reports.yml
+- path: ../platforms/all/reports/get-all-listening-ports-by-process.reports.yml
+- path: ../platforms/all/reports/get-mcp-client-configurations.reports.yml
+- path: ../platforms/all/reports/get-local-llm-models.reports.yml
+- path: ../platforms/all/reports/dex-queries.reports.yml
+- path: ../platforms/all/reports/pqc-inventory.reports.yml
+- path: ../platforms/macos/reports/get-laptops-with-failing-batteries.reports.yml
+- path: ../platforms/macos/reports/get-local-administrator-accounts.reports.yml
+- path: ../platforms/macos/reports/get-securetoken-status.reports.yml
+- path: ../platforms/macos/reports/get-builtin-antivirus-status.reports.yml
+- path: ../platforms/macos/reports/get-installed-safari-extensions.reports.yml
+- path: ../platforms/macos/reports/collect-xprotect-reports.reports.yml
+- path: ../platforms/macos/reports/detect-apple-intelligence.reports.yml
+- path: ../platforms/macos/reports/collect-default-browser.reports.yml
+- path: ../platforms/macos/reports/get-thunderbolt-bus-speed.reports.yml
+- path: ../platforms/macos/reports/dex-queries.reports.yml
 - path: ../platforms/macos/reports/get-macos-patch-history.reports.yml
+# Windows equivalents
+- path: ../platforms/windows/reports/collect-default-browser.reports.yml
+- path: ../platforms/windows/reports/collect-defender-detections.reports.yml
+- path: ../platforms/windows/reports/collect-usb-storage-devices.reports.yml
+- path: ../platforms/windows/reports/detect-windows-ai-features.reports.yml
+- path: ../platforms/windows/reports/dex-queries.reports.yml
+- path: ../platforms/windows/reports/get-bitlocker-protectors.reports.yml
+- path: ../platforms/windows/reports/get-builtin-antivirus-status.reports.yml
+- path: ../platforms/windows/reports/get-laptops-with-failing-batteries.reports.yml
+- path: ../platforms/windows/reports/get-local-administrator-accounts.reports.yml
+- path: ../platforms/windows/reports/get-windows-patch-history.reports.yml
 agent_options:
   path: ../platforms/agent-options.yml
 controls:
+  macos_recovery_lock_password_enabled: true
+  macos_updates:
+    minimum_version: 'latest'
+    deadline_days: 7
+  windows_updates:
+    deadline_days: 7
+    grace_period_days: 2
+  linux_settings:
+    enable_escrow_disk_encryption_key: true
+  windows_settings:
+    enable_disk_encryption: true
+    configuration_profiles:
+    - paths: ../platforms/windows/configuration-profiles/all-windows/*.xml
+  scripts:
+  - path: ../platforms/all/scripts/configure-npmrc-min-release-age.sh
+  - path: ../platforms/all/scripts/configure-npmrc-min-release-age.ps1
+  - path: ../platforms/all/scripts/remove-emudhra-roots-fleetd.sh
+  - path: ../platforms/macos/scripts/remove-emudhra-roots-macos-system.sh
+  - path: ../platforms/macos/scripts/remove-classic-microsoft-teams.sh
+  - path: ../platforms/windows/scripts/remove-emudhra-roots-fleetd.ps1
+  - path: ../platforms/windows/scripts/remove-classic-microsoft-teams.ps1
   android_settings:
     configuration_profiles:
     # Cloudflare One Agent always-on VPN test with lockdown: no traffic is
     # allowed unless the VPN is connected.
     - path: ../platforms/android/configuration-profiles/always-on-vpn-cloudflare-testing.json
   apple_settings:
+    enable_disk_encryption: true
+    enable_escrow_disk_encryption_key: true
     configuration_profiles:
+    - paths: ../platforms/macos/configuration-profiles/all-macos/*.mobileconfig
+    # The declarations in all-macos/ are listed one by one, not globbed: Workstations'
+    # softwareupdate-settings-ddm.json turns macOS betas off, and when a Mac gets both
+    # declarations "off" wins. allow-beta-updates-ddm.json replaces it here: same update
+    # settings, betas allowed.
+    - path: ../platforms/macos/declaration-profiles/all-macos/passcode-settings-ddm.json
     - path: ../platforms/macos/declaration-profiles/allow-beta-updates-ddm.json
     - path: ../platforms/macos/configuration-profiles/enforce-gatekeeper.mobileconfig
     # Legacy .mobileconfig profiles — no DDM declaration type exists yet for
@@ -66,6 +148,213 @@ settings:
     historical_data:
       vulnerabilities: true
 software:
+  # When Fleet force-patches an app that is open (policies with patch_deadline: true), it waits
+  # for this deadline and warns the user 1 hour before. Time is the host's local time.
+  patch_deadline_settings:
+    days:
+    - monday
+    - tuesday
+    - wednesday
+    - thursday
+    - friday
+    time: "17:00"
+  packages:
+  - path: ../platforms/macos/scripts/enable-touch-id-sudo.sh
+    display_name: Enable Touch ID for sudo
+    self_service: true
+    categories:
+    - Developer tools
+  - path: ../platforms/macos/software/fleetctl.package.yml
+  - path: ../platforms/windows/software/fleetctl.package.yml
+  fleet_maintained_apps:
+  # Commented-out apps are waiting to be added in small batches. Fleet has to download each one for
+  # this fleet, and it keeps a whole batch on the server's small local disk. It crashed at about 1.4 GB.
+  # Add about 500 MB per merge. Apps already stored for this fleet are skipped, so each one is only
+  # downloaded again when it updates. Turn on the two *-fma-patch policy files above once every app
+  # they name is here.
+  # - slug: 1password/darwin
+  #   setup_experience: false
+  #   self_service: true
+  - slug: adobe-acrobat-reader/darwin
+    setup_experience: false
+    self_service: true
+  - slug: balenaetcher/darwin
+    setup_experience: false
+    self_service: true
+  - slug: bambu-studio/darwin
+    setup_experience: false
+    self_service: true
+  - slug: canva/darwin
+    setup_experience: false
+    self_service: true
+  - slug: chatgpt/darwin
+    setup_experience: false
+    self_service: true
+  - slug: claude/darwin
+    setup_experience: false
+    self_service: true
+  - slug: cleanshot/darwin
+    setup_experience: false
+    self_service: true
+  - slug: codex-app/darwin
+    setup_experience: false
+    self_service: true
+  - slug: dante-controller/darwin
+    setup_experience: false
+    self_service: true
+  - slug: discord/darwin
+    setup_experience: false
+    self_service: true
+  - slug: displaylink/darwin
+    setup_experience: false
+    self_service: true
+  - slug: docker-desktop/darwin
+    setup_experience: false
+    self_service: true
+  - slug: dymo-connect/darwin
+    setup_experience: false
+    self_service: true
+  - slug: elgato-control-center/darwin
+    setup_experience: false
+    self_service: true
+  - slug: elgato-stream-deck/darwin
+    setup_experience: false
+    self_service: true
+  - slug: fleet-desktop/darwin
+    setup_experience: true
+    self_service: true
+  - slug: ghostty/darwin
+    setup_experience: false
+    self_service: true
+  - slug: github/darwin
+    setup_experience: false
+    self_service: true
+  # - slug: google-chrome/darwin
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: google-drive/darwin
+  #   setup_experience: false
+  #   self_service: true
+  - slug: gpg-suite/darwin
+    setup_experience: false
+    self_service: true
+  - slug: handbrake-app/darwin
+    setup_experience: false
+    self_service: true
+  - slug: imazing-converter/darwin
+    setup_experience: false
+    self_service: true
+  - slug: imazing-profile-editor/darwin
+    setup_experience: false
+    self_service: true
+  - slug: iterm2/darwin
+    setup_experience: false
+    self_service: true
+  # - slug: logi-options+/darwin
+  #   setup_experience: false
+  #   self_service: true
+  - slug: meetingbar/darwin
+    setup_experience: false
+    self_service: true
+  - slug: microsoft-teams/darwin
+    setup_experience: false
+    self_service: true
+  # - slug: visual-studio-code/darwin
+  #   setup_experience: false
+  #   self_service: true
+  - slug: notion/darwin
+    setup_experience: false
+    self_service: true
+  - slug: ollama/darwin
+    setup_experience: false
+    self_service: true
+  - slug: postman/darwin
+    setup_experience: false
+    self_service: true
+  - slug: qlab/darwin
+    setup_experience: false
+    self_service: true
+  - slug: raspberry-pi-imager/darwin
+    setup_experience: false
+    self_service: true
+  - slug: raycast/darwin
+    setup_experience: false
+    self_service: true
+  - slug: signal/darwin
+    setup_experience: false
+    self_service: true
+  # - slug: slack/darwin
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: spotify/darwin
+  #   setup_experience: false
+  #   self_service: true
+  # Disabled until https://github.com/fleetdm/fleet/issues/57336 is fixed (installer extension too long). Re-enable after.
+  # - slug: steam/darwin
+  #   setup_experience: false
+  #   self_service: true
+  - slug: sublime-text/darwin
+    setup_experience: false
+    self_service: true
+  - slug: suspicious-package/darwin
+    setup_experience: false
+    self_service: true
+  - slug: tailscale-app/darwin
+    setup_experience: false
+    self_service: true
+  - slug: textexpander/darwin
+    setup_experience: false
+    self_service: true
+  - slug: the-unarchiver/darwin
+    setup_experience: false
+    self_service: true
+  - slug: transmit/darwin
+    setup_experience: false
+    self_service: true
+  - slug: utm/darwin
+    setup_experience: false
+    self_service: true
+  - slug: vlc/darwin
+    setup_experience: false
+    self_service: true
+  # - slug: whatsapp/darwin
+  #   setup_experience: false
+  #   self_service: true
+  - slug: yubico-authenticator/darwin
+    setup_experience: false
+    self_service: true
+  # - slug: zoom/darwin
+  #   setup_experience: false
+  #   self_service: true
+  # Windows equivalents. Adobe Acrobat Reader, ChatGPT, Docker and Ollama are left out: their
+  # installers are 590 MB to 2 GB, and downloads pass through the Fleet server's small local disk.
+  # - slug: 1password/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: claude/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: github-desktop/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: google-chrome/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: google-drive/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: visual-studio-code/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: slack/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: tailscale/windows
+  #   setup_experience: false
+  #   self_service: true
+  # - slug: zoom/windows
+  #   setup_experience: false
+  #   self_service: true
   app_store_apps:
   # Control browser for the per-app VPN test: not listed in the agent's
   # tunneled_apps, so its traffic should stay off WARP.

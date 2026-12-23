@@ -1,0 +1,10 @@
+# Windows version of platforms/macos/software/fleetctl.package.yml. The "Bump fleetctl" workflow
+# rewrites this file and the version in windows-fleetctl.policies.yml together. Don't hand-edit
+# one without the other.
+- url: https://github.com/fleetdm/fleet/releases/download/fleet-v5.0.0/fleetctl_v5.0.0_windows_amd64.msi
+  hash_sha256: 972197c4f0f217cdba9cf46c896c615f007feed4514c5b7c85952422abcba604
+  self_service: true
+  labels_include_any:
+  - Fleet Admins
+  categories:
+  - Developer tools

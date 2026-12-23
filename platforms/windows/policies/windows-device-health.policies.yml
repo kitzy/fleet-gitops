@@ -1,0 +1,56 @@
+# Windows versions of platforms/macos/policies/macos-device-health.policies.yml, plus Gatekeeper.
+- name: Windows - Enable BitLocker
+  platform: windows
+  description: Checks that BitLocker is on and protecting the C drive.
+  resolution: As an IT admin, check the host's disk encryption status in Fleet. Fleet turns on BitLocker through MDM and needs a TPM.
+  query: SELECT 1 FROM bitlocker_info WHERE drive_letter = 'C:' AND protection_status = 1;
+
+- name: Windows - Enable Firewall
+  platform: windows
+  description: Checks that Windows Security reports the firewall as healthy.
+  resolution: As an IT admin, deploy the firewall profile (platforms/windows/configuration-profiles/all-windows/windows-firewall.xml) and confirm it shows as verified.
+  query: SELECT 1 FROM windows_security_center WHERE firewall = 'Good';
+
+- name: Windows - Secure Boot enabled
+  platform: windows
+  description: Checks that UEFI Secure Boot is on. It's the closest Windows equivalent of System Integrity Protection.
+  resolution: Restart into the firmware (UEFI) settings and turn on Secure Boot. Have the BitLocker recovery key ready first, because the change can trigger BitLocker recovery.
+  query: SELECT 1 FROM secureboot WHERE secure_boot = 1;
+
+- name: Windows - Require 8 character password
+  platform: windows
+  description: Checks that new local account passwords must have at least 8 characters.
+  resolution: As an IT admin, deploy the password profile (platforms/windows/configuration-profiles/all-windows/password-and-screen-lock.xml) and confirm it shows as verified.
+  query: SELECT 1 FROM security_profile_info WHERE minimum_password_length >= 8;
+
+- name: Windows - Disable Guest user
+  platform: windows
+  description: Checks that the built-in Guest account is off.
+  resolution: As an IT admin, deploy the Guest account profile (platforms/windows/configuration-profiles/all-windows/disable-guest.xml) and confirm it shows as verified.
+  query: SELECT 1 FROM security_profile_info WHERE enable_guest_account = 0;
+
+- name: Windows - All available updates installed
+  platform: windows
+  description: Checks that Windows Update has nothing waiting to be installed.
+  resolution: Open Settings > Windows Update, install everything that's available and restart if asked.
+  query: SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM windows_updates);
+
+- name: Windows - Update deadline policy active
+  platform: windows
+  description: Checks that the update deadline from controls.windows_updates reached the host.
+  resolution: As an IT admin, check that MDM is on for the host and that its Windows updates profile shows as verified.
+  query: |
+    SELECT 1 FROM registry
+    WHERE key = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PolicyManager\current\device\Update'
+      AND name = 'ConfigureDeadlineForQualityUpdates'
+      AND CAST(data AS INTEGER) = 7;
+
+- name: Windows - SmartScreen enabled
+  platform: windows
+  description: Checks that SmartScreen is on by policy, so Windows warns about unrecognized apps. It's the closest Windows equivalent of Gatekeeper.
+  resolution: As an IT admin, deploy the SmartScreen profile (platforms/windows/configuration-profiles/all-windows/enable-smartscreen.xml) and confirm it shows as verified.
+  query: |
+    SELECT 1 FROM registry
+    WHERE key = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PolicyManager\current\device\SmartScreen'
+      AND name = 'EnableSmartScreenInShell'
+      AND CAST(data AS INTEGER) = 1;

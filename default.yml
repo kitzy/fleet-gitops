@@ -18,6 +18,11 @@ agent_options:
     orbit: edge
     osqueryd: edge
     desktop: edge
+# Server-wide MDM settings. unassigned.yml's controls must stay empty while this section is set.
+controls:
+  # Every Windows host in every fleet enrolls in Fleet's MDM once someone signs in to it.
+  # The server's certificate and key come from kitzy/homelab-gitops (do/terraform/app.tf).
+  windows_mdm_enabled: true
 custom_host_vitals:
   - name: Asset Tag
 labels:

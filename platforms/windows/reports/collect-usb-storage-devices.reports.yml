@@ -1,0 +1,13 @@
+- name: Collect USB storage devices on Windows
+  description: >-
+    USB storage devices that have ever been connected, from the registry. osquery's usb_devices table isn't available on Windows, so this can't show what is connected now or other kinds of USB device.
+  query: |
+    SELECT DISTINCT split(key, '\', 5) AS device, split(key, '\', 6) AS instance, data AS friendly_name
+    FROM registry
+    WHERE key LIKE 'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\USBSTOR\%\%'
+      AND name = 'FriendlyName';
+  interval: 21600 # 6 hours
+  observer_can_run: true
+  automations_enabled: false
+  logging: snapshot
+  platform: windows

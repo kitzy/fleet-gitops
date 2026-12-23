@@ -1,0 +1,56 @@
+# Windows versions of platforms/macos/policies/macos-fma-patch.policies.yml.
+# patch_deadline and notify_before_patching are macOS only, so apps that use them on macOS use
+# patch_when_closed here: the install is skipped while the app is open. Apps with no option on
+# macOS have none here either and install as soon as the policy fails.
+# No labels are needed: Fleet's Windows patch queries pass when the app isn't installed.
+- name: "[patch] 1Password up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: 1password/windows
+  install_software: true
+  continuous_automations_enabled: true
+- name: "[patch] Claude up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: claude/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] GitHub Desktop up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: github-desktop/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Google Chrome up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: google-chrome/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Google Drive up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: google-drive/windows
+  install_software: true
+  continuous_automations_enabled: true
+- name: "[patch] Visual Studio Code up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: visual-studio-code/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Slack up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: slack/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Tailscale up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: tailscale/windows
+  install_software: true
+  continuous_automations_enabled: true
+- name: "[patch] Zoom up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: zoom/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true

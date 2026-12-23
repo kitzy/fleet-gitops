@@ -1,0 +1,12 @@
+<Replace>
+  <!-- Block Internet Connection Sharing. This can break WSL 2 and Hyper-V NAT networking -->
+  <Item>
+    <Meta>
+      <Format xmlns="syncml:metinf">int</Format>
+    </Meta>
+    <Target>
+      <LocURI>./Device/Vendor/MSFT/Policy/Config/Wifi/AllowInternetSharing</LocURI>
+    </Target>
+    <Data>0</Data>
+  </Item>
+</Replace>

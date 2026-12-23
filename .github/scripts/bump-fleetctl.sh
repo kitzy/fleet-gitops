@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Pins the fleetctl package to the Fleet server's version.
+# Pins the macOS and Windows fleetctl packages to the Fleet server's version.
 #
-# Updates the package URL + SHA-256 in platforms/macos/software/fleetctl.package.yml and the
-# version in platforms/macos/policies/macos-fleetctl.policies.yml, together.
+# For each platform, updates the package URL + SHA-256 in software/fleetctl.package.yml and the
+# version in policies/<platform>-fleetctl.policies.yml, together.
 #
 # Usage: bump-fleetctl.sh [VERSION]
 #   With no VERSION, reads it from $FLEET_URL/api/v1/fleet/version using $FLEET_API_TOKEN.
@@ -10,8 +10,8 @@
 # when the files are already current.
 set -euo pipefail
 
-PACKAGE=platforms/macos/software/fleetctl.package.yml
-POLICY=platforms/macos/policies/macos-fleetctl.policies.yml
+# platform:release asset suffix
+TARGETS=(macos:mac.pkg windows:windows_amd64.msi)
 
 version="${1:-}"
 if [[ -z "$version" ]]; then
@@ -28,19 +28,34 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-current="$(sed -n 's#.*/fleet-v\([0-9.]*\)/fleetctl_v.*#\1#p' "$PACKAGE")"
-if [[ "$current" == "$version" ]]; then
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# Download everything first, so a missing asset leaves all files untouched.
+changed=()
+for target in "${TARGETS[@]}"; do
+  platform="${target%%:*}"
+  package="platforms/$platform/software/fleetctl.package.yml"
+  current="$(sed -n 's#.*/fleet-v\([0-9.]*\)/fleetctl_v.*#\1#p' "$package")"
+  if [[ "$current" != "$version" ]]; then
+    url="https://github.com/fleetdm/fleet/releases/download/fleet-v${version}/fleetctl_v${version}_${target#*:}"
+    curl --fail --location --silent --show-error --output "$work/$platform" "$url"
+    changed+=("$platform|$url")
+  fi
+done
+if [[ ${#changed[@]} -eq 0 ]]; then
   exit 0
 fi
 
-url="https://github.com/fleetdm/fleet/releases/download/fleet-v${version}/fleetctl_v${version}_mac.pkg"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-curl --fail --location --silent --show-error --output "$work/fleetctl.pkg" "$url"
-sha="$(shasum -a 256 "$work/fleetctl.pkg" | awk '{print $1}')"
-
-sed -i.bak -e "s#^- url: .*#- url: ${url}#" -e "s#^  hash_sha256: .*#  hash_sha256: ${sha}#" "$PACKAGE"
-sed -i.bak -e "s#AND version = '[0-9.]*'#AND version = '${version}'#" "$POLICY"
-rm -f "$PACKAGE.bak" "$POLICY.bak"
+for entry in "${changed[@]}"; do
+  platform="${entry%%|*}"
+  url="${entry#*|}"
+  package="platforms/$platform/software/fleetctl.package.yml"
+  policy="platforms/$platform/policies/$platform-fleetctl.policies.yml"
+  sha="$(shasum -a 256 "$work/$platform" | awk '{print $1}')"
+  sed -i.bak -e "s#^- url: .*#- url: ${url}#" -e "s#^  hash_sha256: .*#  hash_sha256: ${sha}#" "$package"
+  sed -i.bak -e "s#AND version \(!\{0,1\}=\) '[0-9.]*'#AND version \1 '${version}'#" "$policy"
+  rm -f "$package.bak" "$policy.bak"
+done
 
 echo "$version"

@@ -1,0 +1,15 @@
+- name: Get Windows patch history
+  description: >-
+    Windows updates installed on the host, without the daily Defender signature updates. Used to measure time-to-patch.
+  query: |
+    SELECT
+      (SELECT version FROM os_version) AS current_version,
+      title, datetime(date, 'unixepoch') AS installed_at, operation, result_code
+    FROM windows_update_history
+    WHERE title NOT LIKE '%Security Intelligence Update%'
+    ORDER BY date DESC;
+  interval: 21600 # 6 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows

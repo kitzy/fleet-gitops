@@ -1,0 +1,39 @@
+# Windows versions of platforms/macos/policies/macos-emudhra-ca.policies.yml.
+- name: Windows - fleetd CA bundle excludes compromised eMudhra roots
+  query: |
+    SELECT 1 WHERE NOT EXISTS (
+      SELECT 1 FROM file_lines
+      WHERE path = 'C:\Program Files\Orbit\certs.pem'
+        AND trim(line) IN ('emSign ECC Root CA - G3', 'emSign Root CA - C1', 'emSign ECC Root CA - C3')
+    );
+  critical: false
+  description: >-
+    osquery uses certs.pem to verify the Fleet server's TLS certificate. fleetd packages built before the fix ship a
+    bundle that trusts the affected emSign roots, and osquery doesn't check revocation. Anyone holding one of the
+    compromised eMudhra intermediate keys could impersonate your Fleet server to osquery on this host.
+  resolution: >-
+    Fleet runs remove-emudhra-roots-fleetd.ps1 when this policy fails. If it still fails after a refetch, reinstall
+    fleetd with a package built by a fleetctl release that excludes the emSign roots.
+  platform: windows
+  calendar_events_enabled: false
+  run_script:
+    path: ../scripts/remove-emudhra-roots-fleetd.ps1
+
+# From Fleet's it-and-security/lib/all/policies/emudhra-compromised-intermediate-cas.yml. Windows' own
+# TLS stack, which curl.exe and PowerShell use, reads the system store, so there is no cert.pem to clean up.
+- name: Windows - Microsoft's blocklist for compromised eMudhra intermediates is present
+  query: |
+    SELECT 1 FROM registry
+    WHERE key = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate'
+      AND name = 'DisallowedCertLastSyncTime'
+      AND substr(data, 15, 2) || substr(data, 13, 2) || substr(data, 11, 2) || substr(data, 9, 2) ||
+          substr(data, 7, 2) || substr(data, 5, 2) || substr(data, 3, 2) || substr(data, 1, 2) >= '01DD60EF1D89C000';
+  critical: false
+  description: >-
+    Microsoft blocked the compromised eMudhra intermediates on 2026-10-20 through the disallowed certificate list that
+    Windows downloads automatically. The policy passes when that list was last synced on or after 2026-10-21 (UTC).
+  resolution: >-
+    Windows downloads the list by itself. If this keeps failing, check that the host can reach Windows Update and that
+    automatic root certificate updates aren't turned off by policy (DisableRootAutoUpdate).
+  platform: windows
+  calendar_events_enabled: false

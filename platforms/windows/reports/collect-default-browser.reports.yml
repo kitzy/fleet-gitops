@@ -1,0 +1,14 @@
+- name: Collect default browser on Windows
+  description: >-
+    The default browser of each signed-in user, as the program ID registered for https links.
+  query: |
+    SELECT u.username, r.data AS default_browser, r.key
+    FROM registry r
+    LEFT JOIN users u ON u.uuid = split(r.key, '\', 1)
+    WHERE r.key LIKE 'HKEY_USERS\%\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice'
+      AND r.name = 'ProgId';
+  interval: 604800 # 7 days
+  observer_can_run: true
+  automations_enabled: false
+  logging: snapshot
+  platform: windows

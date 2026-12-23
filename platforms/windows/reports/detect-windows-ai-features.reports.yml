@@ -1,0 +1,16 @@
+- name: Detect Windows AI features
+  description: >-
+    Whether the Recall feature is present and enabled, and which Copilot apps are installed. The Windows equivalent of the Apple Intelligence report.
+  query: |
+    SELECT 'Windows feature' AS source, name, statename AS detail
+    FROM windows_optional_features
+    WHERE name = 'Recall'
+    UNION ALL
+    SELECT 'App' AS source, name, version AS detail
+    FROM programs
+    WHERE name LIKE '%Copilot%';
+  interval: 3600 # 1 hour
+  observer_can_run: true
+  automations_enabled: false
+  logging: snapshot
+  platform: windows
