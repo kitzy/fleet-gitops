@@ -8,12 +8,6 @@
   fleet_maintained_app_slug: 1password/windows
   install_software: true
   continuous_automations_enabled: true
-- name: "[patch] Adobe Acrobat Reader up to date (Windows)"
-  type: patch
-  fleet_maintained_app_slug: adobe-acrobat-reader/windows
-  install_software: true
-  continuous_automations_enabled: true
-  patch_when_closed: true
 - name: "[patch] balenaEtcher up to date (Windows)"
   type: patch
   fleet_maintained_app_slug: balenaetcher/windows
@@ -23,12 +17,6 @@
 - name: "[patch] Canva up to date (Windows)"
   type: patch
   fleet_maintained_app_slug: canva/windows
-  install_software: true
-  continuous_automations_enabled: true
-  patch_when_closed: true
-- name: "[patch] ChatGPT up to date (Windows)"
-  type: patch
-  fleet_maintained_app_slug: chatgpt/windows
   install_software: true
   continuous_automations_enabled: true
   patch_when_closed: true
@@ -47,12 +35,6 @@
 - name: "[patch] DisplayLink up to date (Windows)"
   type: patch
   fleet_maintained_app_slug: displaylink/windows
-  install_software: true
-  continuous_automations_enabled: true
-  patch_when_closed: true
-- name: "[patch] Docker Desktop up to date (Windows)"
-  type: patch
-  fleet_maintained_app_slug: docker/windows
   install_software: true
   continuous_automations_enabled: true
   patch_when_closed: true
@@ -130,12 +112,6 @@
 - name: "[patch] Notion up to date (Windows)"
   type: patch
   fleet_maintained_app_slug: notion/windows
-  install_software: true
-  continuous_automations_enabled: true
-  patch_when_closed: true
-- name: "[patch] Ollama up to date (Windows)"
-  type: patch
-  fleet_maintained_app_slug: ollama/windows
   install_software: true
   continuous_automations_enabled: true
   patch_when_closed: true
