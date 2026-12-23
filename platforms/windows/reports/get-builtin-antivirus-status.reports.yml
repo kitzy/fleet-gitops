@@ -1,0 +1,12 @@
+- name: Get antivirus status on Windows
+  description: >-
+    Antivirus products registered with Windows Security, whether they're on and whether their signatures are current.
+  query: |
+    SELECT name, state, signatures_up_to_date, state_timestamp
+    FROM windows_security_products
+    WHERE type = 'Antivirus';
+  interval: 21600 # 6 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows

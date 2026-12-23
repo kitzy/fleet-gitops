@@ -1,0 +1,14 @@
+- name: Get Windows laptops with failing batteries
+  description: >-
+    Laptops whose battery holds less than 80% of its designed capacity.
+  query: |
+    SELECT manufacturer, model, serial_number, cycle_count, designed_capacity, max_capacity,
+      ROUND(CAST(max_capacity AS REAL) / designed_capacity * 100, 0) AS health_pct
+    FROM battery
+    WHERE designed_capacity > 0
+      AND CAST(max_capacity AS REAL) / designed_capacity < 0.8;
+  interval: 86400 # 24 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows

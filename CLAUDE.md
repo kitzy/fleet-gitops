@@ -13,10 +13,13 @@ The **repo-specific conventions** below are always in effect.
 
 - **A few collection directories auto-load via `paths:` globs; everything else under `platforms/*/` must be wired into each `fleets/*.yml` that should receive it with an explicit `path:`.** The auto-loading globs in this repo today are:
   - `labels/*.yml` → globbed by `default.yml` (`labels: - paths: ./labels/*.yml`). Labels are global, so a new file in `labels/` is live repo-wide on next apply.
-  - `platforms/macos/configuration-profiles/all-macos/*.mobileconfig` → globbed by `fleets/workstations.yml` under `controls.apple_settings.configuration_profiles:`. Drop a `.mobileconfig` into `all-macos/` and every workstation gets it.
-  - `platforms/macos/declaration-profiles/all-macos/*.json` → globbed by `fleets/workstations.yml` under the same key. Same behavior for DDM declarations.
+  - `platforms/macos/configuration-profiles/all-macos/*.mobileconfig` → globbed by `fleets/workstations.yml` and `fleets/testing.yml` under `controls.apple_settings.configuration_profiles:`. Drop a `.mobileconfig` into `all-macos/` and every Mac in both fleets gets it.
+  - `platforms/macos/declaration-profiles/all-macos/*.json` → globbed by `fleets/workstations.yml` under the same key. `fleets/testing.yml` lists these declarations one by one instead, because it allows macOS betas and `softwareupdate-settings-ddm.json` turns them off. Add new declarations there too.
+  - `platforms/windows/configuration-profiles/all-windows/*.xml` → globbed by `fleets/testing.yml` under `controls.windows_settings.configuration_profiles:`.
 
-  These globs are *scoped to the file that declares them* — the `all-macos/` globs only fire into `workstations`, not into `servers` or `mobile-devices`. To auto-load a directory into a different fleet, add the `paths:` glob to that fleet's YAML too.
+  `testing` mirrors `workstations` and adds Windows equivalents. When you change `workstations.yml`, make the same change in `testing.yml`.
+
+  These globs are *scoped to the file that declares them* — the `all-macos/` globs only fire into `workstations` and `testing`, not into `servers` or `mobile-devices`. To auto-load a directory into a different fleet, add the `paths:` glob to that fleet's YAML too.
 
   Every other resource type is opted in fleet-by-fleet through an explicit `path:` (or a new `paths:` glob) entry:
   - **Policies** → under `policies:` (e.g. `- path: ../platforms/macos/policies/macos-device-health.policies.yml`). **Label targeting for policies goes on each policy inside the policy file** (`labels_include_any` / `labels_exclude_any`). Fleet ignores labels on a fleet's `policies: - path:` entry, so they silently target nothing. (Reports, profiles and software *do* honor labels on their path entries.)

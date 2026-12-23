@@ -1,0 +1,12 @@
+<Replace>
+  <!-- Update Microsoft Store apps automatically -->
+  <Item>
+    <Meta>
+      <Format xmlns="syncml:metinf">int</Format>
+    </Meta>
+    <Target>
+      <LocURI>./Device/Vendor/MSFT/Policy/Config/ApplicationManagement/AllowAppStoreAutoUpdate</LocURI>
+    </Target>
+    <Data>1</Data>
+  </Item>
+</Replace>

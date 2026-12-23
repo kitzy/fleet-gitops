@@ -1,0 +1,10 @@
+# Post-quantum readiness: Windows 11 24H2 (build 26100) is the first release whose TLS stack supports
+# hybrid ML-KEM key exchange. Unlike macOS 26, Windows leaves it off by default, so passing means the PC
+# can use it, not that it does.
+# https://learn.microsoft.com/en-us/windows/win32/secauthn/tls-supported-groups-in-windows-11-24h2-and-later
+- name: Windows - Running Windows 11 24H2 or later
+  description: Checks that the PC runs Windows 11 24H2 or later, which supports post-quantum key exchange in TLS.
+  resolution: Install the latest Windows feature update. If your PC can't run it, contact IT about a replacement.
+  query: SELECT 1 FROM os_version WHERE CAST(build AS INTEGER) >= 26100;
+  platform: windows
+  critical: false

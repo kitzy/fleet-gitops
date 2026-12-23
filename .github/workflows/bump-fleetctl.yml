@@ -61,9 +61,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add platforms/macos/software/fleetctl.package.yml platforms/macos/policies/macos-fleetctl.policies.yml
+          git add platforms/{macos,windows}/software/fleetctl.package.yml platforms/{macos,windows}/policies/*-fleetctl.policies.yml
           git commit -m "Bump fleetctl to $VERSION"
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "Bump fleetctl to $VERSION" \
-            --body "The Fleet server is on $VERSION. This pins the fleetctl package and its patch policy to match."
+            --body "The Fleet server is on $VERSION. This pins the macOS and Windows fleetctl packages and their patch policies to match."

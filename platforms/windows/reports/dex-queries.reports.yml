@@ -1,0 +1,200 @@
+# Windows versions of platforms/macos/reports/dex-queries.reports.yml, plus process health, which the shared file
+# collects on macOS and Linux only. There is no Wi-Fi signal report: osquery's wifi_status table is macOS only.
+- name: DEX - Application experience - Process health (Windows)
+  description: >-
+    Top 25 processes by resident memory, sorted into user apps, management agents and system processes.
+  query: |
+    SELECT
+      p.name AS process_name, p.path, p.pid, p.threads,
+      ROUND(CAST(p.resident_size AS REAL) / 1048576, 1) AS rss_mb,
+      p.user_time AS cpu_user_ms, p.system_time AS cpu_sys_ms,
+      p.disk_bytes_read, p.disk_bytes_written,
+      CASE
+        WHEN lower(p.name) IN ('osqueryd.exe', 'orbit.exe', 'fleet-desktop.exe', 'msmpeng.exe') THEN 'mgmt_agent'
+        WHEN lower(p.path) LIKE 'c:\windows\%' OR p.path = '' THEN 'system'
+        ELSE 'user_app'
+      END AS process_class,
+      CASE
+        WHEN p.resident_size > 2147483648 THEN 'critical_2gb'
+        WHEN p.resident_size > 1073741824 THEN 'high_1gb'
+        WHEN p.resident_size > 524288000 THEN 'elevated_500mb'
+        ELSE 'normal'
+      END AS mem_pressure
+    FROM processes p
+    WHERE p.resident_size > 52428800
+    ORDER BY p.resident_size DESC
+    LIMIT 25;
+  interval: 1800 # 30 minutes
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows
+- name: DEX - Application experience - Windows running apps
+  description: >-
+    Apps running outside the Windows folder, one row per program.
+  query: |
+    SELECT
+      name, path, COUNT(*) AS process_count,
+      ROUND(SUM(resident_size) / 1048576.0, 2) AS memory_mb,
+      SUM(threads) AS threads
+    FROM processes
+    WHERE path != ''
+      AND lower(path) NOT LIKE 'c:\windows\%'
+    GROUP BY name, path;
+  interval: 1800 # 30 minutes
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows
+- name: DEX - Hardware experience - Device health (Windows)
+  description: >-
+    CPU, memory, free disk space and battery condition in a single row.
+  query: |
+    SELECT
+      si.hardware_vendor, si.hardware_model, si.hardware_serial, si.cpu_brand,
+      si.cpu_physical_cores AS cpu_cores, si.cpu_logical_cores AS logical_processors,
+      ROUND(CAST(si.physical_memory AS REAL) / 1073741824, 0) AS ram_gb,
+      (SELECT ROUND(free_space / 1073741824.0, 1) FROM logical_drives WHERE device_id = 'C:') AS disk_free_gb,
+      (SELECT ROUND(CAST(free_space AS REAL) / size * 100, 0) FROM logical_drives WHERE device_id = 'C:' AND size > 0) AS disk_free_pct,
+      (SELECT percent_remaining FROM battery) AS battery_percent,
+      (SELECT cycle_count FROM battery) AS battery_cycles,
+      (SELECT state FROM battery) AS battery_state,
+      (SELECT ROUND(CAST(max_capacity AS REAL) / designed_capacity * 100, 0) FROM battery WHERE designed_capacity > 0) AS battery_health_pct
+    FROM system_info si;
+  interval: 3600 # 1 hour
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows
+- name: DEX - System experience - OS health (Windows)
+  description: >-
+    Windows version, uptime and the number of blue-screen dumps in the last 30 days. Build 26200 is Windows 11 25H2.
+  query: |
+    SELECT
+      ov.name AS os_name, ov.version AS os_version, ov.build AS os_build,
+      CASE
+        WHEN CAST(ov.build AS INTEGER) >= 26200 THEN 'current'
+        WHEN CAST(ov.build AS INTEGER) >= 26100 THEN 'n_minus_1'
+        ELSE 'legacy'
+      END AS os_currency,
+      u.total_seconds AS uptime_seconds,
+      ROUND(CAST(u.total_seconds AS REAL) / 86400, 1) AS uptime_days,
+      (SELECT COUNT(*) FROM file
+       WHERE path LIKE 'C:\Windows\Minidump\%.dmp'
+         AND mtime > (strftime('%s', 'now') - 2592000)) AS crashes_30d
+    FROM os_version ov
+    CROSS JOIN uptime u;
+  interval: 14400 # 4 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows
+- name: DEX - Network experience - VPN gate (Windows)
+  description: >-
+    Whether a VPN adapter is present and carrying traffic, and whether the default route goes through it.
+  query: |
+    WITH vpn AS (
+      SELECT interface, ipackets FROM interface_details
+      WHERE description LIKE '%WireGuard%' OR description LIKE '%Wintun%' OR description LIKE '%TAP-%'
+         OR description LIKE '%VPN%' OR description LIKE '%Tailscale%' OR description LIKE '%Cloudflare%'
+         OR friendly_name LIKE '%VPN%' OR friendly_name LIKE '%Tailscale%'
+    ),
+    default_route AS (
+      SELECT ia.interface FROM routes r
+      JOIN interface_addresses ia ON ia.address = r.interface
+      WHERE r.destination = '0.0.0.0' AND r.netmask = 0
+    )
+    SELECT
+      (SELECT COUNT(*) FROM vpn) AS vpn_tunnels_total,
+      (SELECT COUNT(*) FROM vpn WHERE ipackets > 0) AS vpn_tunnels_active,
+      (SELECT COUNT(*) FROM default_route WHERE interface IN (SELECT interface FROM vpn)) AS vpn_default_route,
+      CASE
+        WHEN (SELECT COUNT(*) FROM default_route WHERE interface IN (SELECT interface FROM vpn)) > 0 THEN 'tunnel_active'
+        WHEN (SELECT COUNT(*) FROM default_route) > 0 THEN 'direct_connected'
+        ELSE 'disconnected'
+      END AS network_confidence;
+  interval: 600 # 10 minutes
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows
+- name: DEX - Application experience - Crash summary (Windows)
+  description: >-
+    Top 25 crashing apps in the last 7 days. Windows only keeps app crash dumps when Windows Error Reporting's LocalDumps is set up, so an empty result doesn't prove there were no crashes.
+  query: |
+    SELECT
+      c.path AS crashed_path, c.version AS app_version,
+      COUNT(*) AS crash_count_7d,
+      datetime(MAX(f.mtime), 'unixepoch') AS last_crash_at,
+      CASE
+        WHEN COUNT(*) >= 10 THEN 'critical'
+        WHEN COUNT(*) >= 5 THEN 'elevated'
+        WHEN COUNT(*) >= 2 THEN 'recurring'
+        ELSE 'single'
+      END AS crash_severity
+    FROM windows_crashes c
+    JOIN file f ON f.path = c.crash_path
+    WHERE f.mtime > (strftime('%s', 'now') - 604800)
+    GROUP BY c.path, c.version
+    ORDER BY crash_count_7d DESC
+    LIMIT 25;
+  interval: 14400 # 4 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows
+- name: DEX - Application experience - Crash detail (Windows)
+  description: >-
+    The 125 most recent app crashes in the last 7 days, with exception details. Has the same LocalDumps limit as the crash summary.
+  query: |
+    SELECT
+      c.path AS crashed_path, c.version AS app_version, c.module,
+      c.exception_code, c.exception_message, c.process_uptime,
+      datetime(f.mtime, 'unixepoch') AS crash_datetime
+    FROM windows_crashes c
+    JOIN file f ON f.path = c.crash_path
+    WHERE f.mtime > (strftime('%s', 'now') - 604800)
+    ORDER BY f.mtime DESC
+    LIMIT 125;
+  interval: 14400 # 4 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows
+- name: DEX - Application experience - Adoption gap (Windows)
+  description: >-
+    When each user last opened an app from the desktop, Start menu or taskbar. Apps that were never opened don't appear.
+  query: |
+    SELECT
+      u.username, a.path AS app_path, a."count" AS launch_count,
+      ROUND((strftime('%s', 'now') - a.last_execution_time) / 86400.0, 0) AS days_since_opened,
+      CASE
+        WHEN (strftime('%s', 'now') - a.last_execution_time) < 86400 THEN 'active_today'
+        WHEN (strftime('%s', 'now') - a.last_execution_time) < 604800 THEN 'active_week'
+        WHEN (strftime('%s', 'now') - a.last_execution_time) < 2592000 THEN 'stale_30d'
+        WHEN (strftime('%s', 'now') - a.last_execution_time) < 7776000 THEN 'stale_90d'
+        ELSE 'stale_90d_plus'
+      END AS usage_tier
+    FROM userassist a
+    JOIN users u ON u.uuid = a.sid
+    WHERE a.last_execution_time > 0
+    ORDER BY days_since_opened DESC;
+  interval: 14400 # 4 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows
+- name: DEX - System experience - Security posture (Windows)
+  description: >-
+    Whether BitLocker, the firewall, antivirus and Secure Boot are on.
+  query: |
+    SELECT
+      (SELECT 1 FROM bitlocker_info WHERE drive_letter = 'C:' AND protection_status = 1) AS bitlocker,
+      (SELECT 1 FROM windows_security_center WHERE firewall = 'Good') AS firewall,
+      (SELECT 1 FROM windows_security_center WHERE antivirus = 'Good') AS antivirus,
+      (SELECT 1 FROM secureboot WHERE secure_boot = 1) AS secure_boot;
+  interval: 3600 # 1 hour
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows

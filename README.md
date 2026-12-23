@@ -2,7 +2,7 @@
 
 **This is the actual repository I use in production to manage my personal devices via [Fleet](https://fleetdm.com).**  
 
-The repo contains all Fleet configuration (policies, reports, scripts, software, profiles, and GitHub Actions) needed to keep my macOS, Linux, and mobile (iOS/iPadOS/Android) hosts in compliance using a GitOps workflow. There are no Windows hosts enrolled today, so no `platforms/windows/` directory or Windows fleet exists yet — the wiring conventions below still apply to Windows whenever that changes.
+The repo contains all Fleet configuration (policies, reports, scripts, software, profiles, and GitHub Actions) needed to keep my macOS, Windows, Linux, and mobile (iOS/iPadOS/Android) hosts in compliance using a GitOps workflow. The `testing` fleet mirrors `workstations` and adds Windows equivalents of its macOS content. It's the only fleet with Windows content today.
 
 ---
 
@@ -27,8 +27,9 @@ The repo contains all Fleet configuration (policies, reports, scripts, software,
 │   ├── ios/                  # configuration-profiles/, declaration-profiles/
 │   ├── ipados/                # configuration-profiles/, declaration-profiles/
 │   ├── linux/                # policies/, reports/, scripts/, software/
-│   └── macos/                 # policies/, reports/, scripts/, software/, commands/,
-│                              # configuration-profiles/, declaration-profiles/, enrollment-profiles/
+│   ├── macos/                 # policies/, reports/, scripts/, software/, commands/,
+│   │                          # configuration-profiles/, declaration-profiles/, enrollment-profiles/
+│   └── windows/               # policies/, reports/, scripts/, software/, configuration-profiles/
 ├── labels/                    # Label definitions grouped by purpose (auto-loaded, see below)
 ├── fleets/                    # Fleet-specific configuration
 │   ├── autopkg-testing.yml

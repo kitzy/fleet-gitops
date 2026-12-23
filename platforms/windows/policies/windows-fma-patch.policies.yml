@@ -1,0 +1,205 @@
+# Windows versions of platforms/macos/policies/macos-fma-patch.policies.yml.
+# patch_deadline and notify_before_patching are macOS only, so apps that use them on macOS use
+# patch_when_closed here: the install is skipped while the app is open. Apps with no option on
+# macOS have none here either and install as soon as the policy fails.
+# No labels are needed: Fleet's Windows patch queries pass when the app isn't installed.
+- name: "[patch] 1Password up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: 1password/windows
+  install_software: true
+  continuous_automations_enabled: true
+- name: "[patch] Adobe Acrobat Reader up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: adobe-acrobat-reader/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] balenaEtcher up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: balenaetcher/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Canva up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: canva/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] ChatGPT up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: chatgpt/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Claude up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: claude/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Discord up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: discord/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] DisplayLink up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: displaylink/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Docker Desktop up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: docker/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Elgato Control Center up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: elgato-control-center/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Elgato Stream Deck up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: elgato-stream-deck/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] GitHub Desktop up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: github-desktop/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Google Chrome up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: google-chrome/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Google Drive up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: google-drive/windows
+  install_software: true
+  continuous_automations_enabled: true
+- name: "[patch] Gpg4win up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: gpg4win/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] HandBrake up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: handbrake/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] iMazing HEIC Converter up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: imazing-heic-converter/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] iMazing Profile Editor up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: imazing-profile-editor/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Logi Options+ up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: logi-options+/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Microsoft Teams up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: microsoft-teams/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Visual Studio Code up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: visual-studio-code/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Notion up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: notion/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Ollama up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: ollama/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Postman up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: postman/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Raspberry Pi Imager up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: raspberry-pi-imager/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Signal up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: signal/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Slack up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: slack/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Spotify up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: spotify/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Sublime Text up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: sublime-text/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Tailscale up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: tailscale/windows
+  install_software: true
+  continuous_automations_enabled: true
+- name: "[patch] TextExpander up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: textexpander/windows
+  install_software: true
+  continuous_automations_enabled: true
+- name: "[patch] VLC up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: vlc/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Yubico Authenticator up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: yubico-authenticator/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true
+- name: "[patch] Zoom up to date (Windows)"
+  type: patch
+  fleet_maintained_app_slug: zoom/windows
+  install_software: true
+  continuous_automations_enabled: true
+  patch_when_closed: true

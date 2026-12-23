@@ -2,6 +2,11 @@
     "Type": "com.apple.configuration.softwareupdate.settings",
     "Identifier": "267392e0-2713-45ca-95a0-c08e69015388",
     "Payload": {
+        "AutomaticActions": {
+            "Download": "AlwaysOn",
+            "InstallOSUpdates": "AlwaysOff",
+            "InstallSecurityUpdate": "AlwaysOn"
+        },
         "Beta": {
             "ProgramEnrollment": "Allowed"
         }

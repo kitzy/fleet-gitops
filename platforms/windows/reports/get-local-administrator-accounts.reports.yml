@@ -1,0 +1,14 @@
+- name: Get local administrator accounts on Windows
+  description: >-
+    Local accounts in the Administrators group (matched by SID, so it works in any display language).
+  query: |
+    SELECT u.uid, u.username, u.type
+    FROM users u
+    JOIN user_groups ug ON ug.uid = u.uid
+    JOIN groups g ON g.gid = ug.gid
+    WHERE g.group_sid = 'S-1-5-32-544';
+  interval: 21600 # 6 hours
+  observer_can_run: true
+  automations_enabled: true
+  logging: snapshot
+  platform: windows

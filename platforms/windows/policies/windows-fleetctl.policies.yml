@@ -1,0 +1,11 @@
+# Windows version of platforms/macos/policies/macos-fleetctl.policies.yml. Passes when fleetctl isn't
+# installed, so it never installs fleetctl on PCs that didn't opt in. The version is bumped with
+# fleetctl.package.yml by the "Bump fleetctl" workflow.
+- name: "[patch] fleetctl up to date (Windows)"
+  platform: windows
+  description: This policy checks that fleetctl, if it's installed, matches the pinned version.
+  resolution: Fleet will install the matching fleetctl package on hosts where this policy fails.
+  query: SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM programs WHERE name = 'fleetctl' AND publisher LIKE 'Fleet Device Management%' AND version != '5.0.0');
+  continuous_automations_enabled: true
+  install_software:
+    package_path: ../software/fleetctl.package.yml

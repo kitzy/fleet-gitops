@@ -1,0 +1,12 @@
+<Replace>
+  <!-- Download updates over HTTP only; do not share them with other PCs -->
+  <Item>
+    <Meta>
+      <Format xmlns="syncml:metinf">int</Format>
+    </Meta>
+    <Target>
+      <LocURI>./Device/Vendor/MSFT/Policy/Config/DeliveryOptimization/DODownloadMode</LocURI>
+    </Target>
+    <Data>0</Data>
+  </Item>
+</Replace>
