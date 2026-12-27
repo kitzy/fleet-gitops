@@ -20,12 +20,12 @@ set -euo pipefail
 # matching version in platforms/linux/policies/wall-kiosk.policies.yml. The
 # policy then fails on the kiosk and Fleet reruns this script.
 
-KIOSK_VERSION=6
+KIOSK_VERSION=7
 DASHBOARD_URL="http://10.62.1.82/dashboard-wall" # Home Assistant on the LAN
 OUTPUT="HDMI-A-1"
 MODE="1920x1080"
 TRANSFORM="270" # 90 or 270, depending on which way the display is mounted
-SCALE="0.8" # page scale: below 1 fits more on the screen, with smaller text
+ZOOM="0.8" # page zoom: below 1 fits more on the screen, with smaller text
 
 APPLY=/usr/local/sbin/wall-kiosk-apply
 
@@ -50,7 +50,7 @@ DASHBOARD_URL="$DASHBOARD_URL"
 OUTPUT="$OUTPUT"
 MODE="$MODE"
 TRANSFORM="$TRANSFORM"
-SCALE="$SCALE"
+ZOOM="$ZOOM"
 APPLY_EOF
 cat >> "$APPLY" <<'APPLY_EOF'
 
@@ -279,11 +279,44 @@ def main():
 if __name__ == "__main__":
     main()
 EOF
+# Page zoom has no command-line flag, so it's set in Chromium's profile before
+# Chromium starts. (--force-device-scale-factor isn't the same thing: under
+# Wayland, values below 1 only lower the resolution.)
+write_file /usr/local/lib/wall-kiosk/set-zoom.py 0755 <<'EOF'
+#!/usr/bin/env python3
+"""Set Chromium's default page zoom. Run while Chromium isn't running.
+
+Managed by Fleet: wall-kiosk-setup.sh.
+Usage: set-zoom.py USER_DATA_DIR ZOOM
+"""
+import json
+import math
+import os
+import sys
+
+path = os.path.join(sys.argv[1], "Default", "Preferences")
+# Chromium stores zoom as a level: each step is a factor of 1.2.
+level = math.log(float(sys.argv[2])) / math.log(1.2)
+try:
+    with open(path, encoding="utf-8") as f:
+        prefs = json.load(f)
+except FileNotFoundError:
+    prefs = {}
+# "x" is the key Chromium uses for the default storage partition.
+prefs.setdefault("partition", {}).setdefault("default_zoom_level", {})["x"] = level
+os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+with open(path + ".new", "w", encoding="utf-8") as f:
+    json.dump(prefs, f)
+os.chmod(path + ".new", 0o600)
+os.replace(path + ".new", path)
+EOF
 write_file /usr/local/bin/wall-kiosk-session 0755 <<EOF
 #!/bin/sh
 # Started by cage (wall-kiosk.service). Managed by Fleet: wall-kiosk-setup.sh.
 wlr-randr --output $OUTPUT --mode $MODE --transform $TRANSFORM \\
     || echo "wlr-randr failed; showing the display's default mode" >&2
+/usr/local/lib/wall-kiosk/set-zoom.py /home/kiosk/.config/wall-kiosk-chromium $ZOOM \\
+    || echo "couldn't set the page zoom" >&2
 chromium \\
     --kiosk \\
     --ozone-platform=wayland \\
@@ -298,7 +331,6 @@ chromium \\
     --check-for-update-interval=31536000 \\
     --overscroll-history-navigation=0 \\
     --force-dark-mode \\
-    --force-device-scale-factor=$SCALE \\
     "$DASHBOARD_URL" &
 chromium_pid=\$!
 /usr/local/lib/wall-kiosk/watchdog.py "$DASHBOARD_URL" 9222 &
