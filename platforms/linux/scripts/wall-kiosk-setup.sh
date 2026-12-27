@@ -20,11 +20,12 @@ set -euo pipefail
 # matching version in platforms/linux/policies/wall-kiosk.policies.yml. The
 # policy then fails on the kiosk and Fleet reruns this script.
 
-KIOSK_VERSION=5
+KIOSK_VERSION=6
 DASHBOARD_URL="http://10.62.1.82/dashboard-wall" # Home Assistant on the LAN
 OUTPUT="HDMI-A-1"
 MODE="1920x1080"
 TRANSFORM="270" # 90 or 270, depending on which way the display is mounted
+SCALE="0.8" # page scale: below 1 fits more on the screen, with smaller text
 
 APPLY=/usr/local/sbin/wall-kiosk-apply
 
@@ -49,6 +50,7 @@ DASHBOARD_URL="$DASHBOARD_URL"
 OUTPUT="$OUTPUT"
 MODE="$MODE"
 TRANSFORM="$TRANSFORM"
+SCALE="$SCALE"
 APPLY_EOF
 cat >> "$APPLY" <<'APPLY_EOF'
 
@@ -296,6 +298,7 @@ chromium \\
     --check-for-update-interval=31536000 \\
     --overscroll-history-navigation=0 \\
     --force-dark-mode \\
+    --force-device-scale-factor=$SCALE \\
     "$DASHBOARD_URL" &
 chromium_pid=\$!
 /usr/local/lib/wall-kiosk/watchdog.py "$DASHBOARD_URL" 9222 &
