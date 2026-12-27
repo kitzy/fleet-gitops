@@ -22,7 +22,7 @@
       WHERE id = 'wall-kiosk-network.timer'
       AND unit_file_state = 'enabled' AND active_state = 'active')
     AND EXISTS (SELECT 1 FROM file_lines
-      WHERE path = '/etc/wall-kiosk/version' AND line = 'WALL_KIOSK_VERSION=6');
+      WHERE path = '/etc/wall-kiosk/version' AND line = 'WALL_KIOSK_VERSION=7');
   labels_include_any:
       - Wall kiosk
   run_script:
