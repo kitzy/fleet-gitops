@@ -1,0 +1,47 @@
+# Tests the workaround for https://github.com/fleetdm/fleet/issues/56931: a profile that references
+# an app fails every profile on the host when Fleet sends it before the app.
+#
+# Workaround: set the repository variable ANDROID_APP_LABEL_SYNC to "on", start
+# .github/scripts/watch-android-host.sh on your computer, then enroll a phone. It passes if
+# disable-screen-capture is verified without waiting for Chrome, the label is added after Chrome
+# installs, default-browser-chrome is then verified, and no profile fails.
+#
+# Original bug, on the same phone: Google keeps a phone's policy after it unenrolls, so if you just
+# enroll it again, the old policy still lists Chrome and the bug doesn't show. Instead, turn the
+# sync off, remove the phone from the label, wait for default-browser-chrome to leave its OS
+# settings, unenroll it, add it back to the label, and enroll it again. On Fleet 4.94 and later the
+# profiles recover by themselves, usually within a couple of minutes.
+#
+# Separate from Testing on purpose. Testing's always-on VPN lockdown blocks traffic until someone
+# signs in to the VPN, which would hold up Chrome's install and skew the timing. To clean up after
+# the test, unenroll the device, then delete this file, its enroll secret in
+# .github/workflows/workflow.yml, and labels/chrome-ready.yml.
+name: Android Testing
+policies:
+reports:
+agent_options:
+  path: ../platforms/agent-options.yml
+controls:
+  android_settings:
+    configuration_profiles:
+    # Control: doesn't reference an app and has no label, so it should apply right after enrollment.
+    - path: ../platforms/android/configuration-profiles/disable-screen-capture.json
+    # References Chrome, so it waits until sync-android-app-label.sh adds the host to the label.
+    - path: ../platforms/android/configuration-profiles/default-browser-chrome.json
+      labels_include_any:
+      - Chrome ready
+settings:
+  secrets:
+  - secret: $FLEET_ANDROID_TESTING_ENROLL_SECRET
+  features:
+    enable_host_users: true
+    enable_software_inventory: true
+    historical_data:
+      vulnerabilities: true
+software:
+  app_store_apps:
+  # The workaround needs setup_experience: Fleet never reports a self-service-only app as installed.
+  - app_store_id: com.android.chrome
+    platform: android
+    self_service: true
+    setup_experience: true

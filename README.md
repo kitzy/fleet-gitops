@@ -32,6 +32,7 @@ The repo contains all Fleet configuration (policies, reports, scripts, software,
 │   └── windows/               # policies/, reports/, scripts/, software/, configuration-profiles/
 ├── labels/                    # Label definitions grouped by purpose (auto-loaded, see below)
 ├── fleets/                    # Fleet-specific configuration
+│   ├── android-testing.yml
 │   ├── autopkg-testing.yml
 │   ├── mobile-devices.yml
 │   ├── servers.yml
@@ -47,7 +48,7 @@ The repo contains all Fleet configuration (policies, reports, scripts, software,
 
 - **`platforms/`** holds reusable content referenced via `path` (or a `paths:` glob) to avoid duplication. For example, `platforms/all/reports/collect-usb-devices.reports.yml` is included in multiple fleets.
 - **`labels/`** holds global label definitions grouped into logical files (currently: hardware, operating systems, virtualization, Tailscale, k3s, and a couple of one-off/testing labels). They're picked up by `default.yml` via `paths: ./labels/*.yml`, so any new file in this directory is automatically included repo-wide.
-- **`fleets/`** defines per-fleet policies, reports, controls, software, and secrets. Each YAML file represents a Fleet. `unassigned.yml` configures the built-in "Unassigned" team; the others (`autopkg-testing`, `mobile-devices`, `servers`, `testing`, `workstations`) are Fleet Premium teams.
+- **`fleets/`** defines per-fleet policies, reports, controls, software, and secrets. Each YAML file represents a Fleet. `unassigned.yml` configures the built-in "Unassigned" team; the others (`android-testing`, `autopkg-testing`, `mobile-devices`, `servers`, `testing`, `workstations`) are Fleet Premium teams.
 
 The full rules for wiring a new file into a fleet — which directories auto-load via glob vs. which need an explicit `path:` entry — live in [CLAUDE.md](CLAUDE.md) and the `fleet-gitops` skill, so they're documented in one place instead of drifting out of sync here.
 
@@ -71,9 +72,10 @@ The full rules for wiring a new file into a fleet — which directories auto-loa
    ```
    - The script performs a dry run first (`fleetctl gitops ... --dry-run`) and then applies the configuration.
 
-3. **CI/CD** — two workflows run in `.github/workflows/`:
+3. **CI/CD** — workflows in `.github/workflows/`:
    - **`workflow.yml`** — validates every Apple `.mobileconfig`/DDM JSON with `contour` (job `validate-apple-profiles`), then loads secrets from 1Password and runs `gitops.sh` (job `fleet-gitops`). Triggers: pushes to `main`, pull requests (dry run only), nightly at 06:00 UTC, and manual dispatch.
    - **`lint.yml`** — runs [Flint](https://github.com/headmin/fleet-editor-extensions) against the whole repo on pull requests and manual dispatch. Currently non-blocking (`continue-on-error`) while Flint's schema catches up with Fleet's — see the comments in that file for the tracked upstream issues.
+   - **`android-app-label-sync.yml`** — keeps the manual label `Chrome ready` on Android hosts where Chrome is installed, for the test in [fleets/android-testing.yml](fleets/android-testing.yml). Runs every 5 minutes only while the repository variable `ANDROID_APP_LABEL_SYNC` is `on`.
 
 ---
 

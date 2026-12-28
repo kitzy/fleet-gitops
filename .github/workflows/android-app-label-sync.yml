@@ -1,0 +1,48 @@
+name: 'Android app label sync'
+
+# Adds Android hosts to the "Chrome ready" label once Chrome is installed. See
+# fleets/android-testing.yml for the test this belongs to.
+#
+# The schedule does nothing until the repository variable ANDROID_APP_LABEL_SYNC is "on" (Settings >
+# Secrets and variables > Actions > Variables). GitHub can start scheduled runs several minutes late.
+
+on:
+  workflow_dispatch:
+  schedule:
+  - cron: '*/5 * * * *' # Every 5 minutes, the shortest interval GitHub allows
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || vars.ANDROID_APP_LABEL_SYNC == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Load secrets from 1Password
+        id: op-secrets
+        uses: 1password/load-secrets-action@v4
+        with:
+          export-env: false
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          FLEET_URL: op://GitHub/FleetSecrets/FLEET_URL
+          # An API-only user with the Technician role. The GitOps role can't list hosts.
+          FLEET_LABEL_SYNC_API_TOKEN: op://GitHub/FleetSecrets/FLEET_LABEL_SYNC_API_TOKEN
+
+      - name: Checkout GitOps repository
+        uses: actions/checkout@v6
+
+      - name: Sync label
+        env:
+          FLEET_URL: ${{ steps.op-secrets.outputs.FLEET_URL }}
+          FLEET_API_TOKEN: ${{ steps.op-secrets.outputs.FLEET_LABEL_SYNC_API_TOKEN }}
+          FLEET_NAME: Android Testing
+          LABEL: Chrome ready
+          APP_ID: com.android.chrome
+        run: ./.github/scripts/sync-android-app-label.sh

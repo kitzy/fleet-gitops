@@ -1,0 +1,7 @@
+# Manual label: .github/scripts/sync-android-app-label.sh adds and removes hosts. No hosts key on
+# purpose, so GitOps runs keep the membership (an empty hosts list would remove every host).
+- name: Chrome ready
+  description: >-
+    Android hosts where Chrome was installed during the current enrollment, so Google accepts
+    profiles that reference it. Managed by the Android app label sync workflow.
+  label_membership_type: manual
